@@ -1,5 +1,6 @@
 package dev.paul.simpleradiodirectional.block;
 
+import com.mojang.serialization.MapCodec;
 import dev.paul.simpleradiodirectional.DirectionalAntenna;
 import dev.paul.simpleradiodirectional.radio.DishManager;
 import dev.paul.simpleradiodirectional.radio.Dish;
@@ -10,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +26,13 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public final class ParabolicReceiverBlock extends BaseEntityBlock {
+    private static final MapCodec<ParabolicReceiverBlock> PARABOLIC_CODEC = simpleCodec(ParabolicReceiverBlock::new);
+    private static final MapCodec<ParabolicReceiverBlock> WIDE_CODEC = simpleCodec(properties -> new ParabolicReceiverBlock(properties, DishPattern.WIDE));
+
+    @Override protected MapCodec<ParabolicReceiverBlock> codec() {
+        return pattern == DishPattern.WIDE ? WIDE_CODEC : PARABOLIC_CODEC;
+    }
+
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty AIM = IntegerProperty.create("aim", DishAim.MIN, DishAim.MAX);
     public static final BooleanProperty BRACKETS = BooleanProperty.create("brackets");
@@ -51,7 +60,15 @@ public final class ParabolicReceiverBlock extends BaseEntityBlock {
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity entity, ItemStack stack) {
         if (!level.isClientSide) DishGeometry.build(level, pos, state.getValue(FACING));
     }
-    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        var result = use(state, level, pos, player, hand, hit);
+        return result == InteractionResult.PASS ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                : ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                            InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND || !player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
         if (level instanceof ServerLevel server) {

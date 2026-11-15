@@ -2,7 +2,7 @@
 
 Adds two aimable receiver arrays for Simple Radio towers. **Repeaters and Dimensional Foci are optional.** With Repeaters installed, the same arrays also improve relay reception.
 
-Use Fabric Minecraft 1.20.1, Java 17+, Fabric Loader 0.19.0+, Fabric API and Simple Radio **1.20.1-4.5.7.9** with its dependencies. Install on server and clients. Optional Repeaters integration requires core 0.5.7+.
+Use Fabric Minecraft 1.21.1, Java 21+, Fabric Loader 0.19.0+, Fabric API and Simple Radio **1.21.1-4.5.7.9** with its dependencies. Install on server and clients. Optional Repeaters integration requires core 0.5.7+.
 
 ## Mount and aim
 

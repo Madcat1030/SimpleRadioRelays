@@ -1,11 +1,13 @@
 package dev.paul.simpleradiorepeaters.terrain;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
 import net.minecraft.world.level.saveddata.SavedData;
 import java.util.*;
 
 /** World-local terrain samples, retained while their mast columns are registered. */
 public final class TerrainProfiles extends SavedData {
+    public static final Factory<TerrainProfiles> TYPE = new Factory<>(TerrainProfiles::new, (tag, registries) -> load(tag), null);
     public static final String NAME = "simpleradio_repeater_terrain";
     private record Path(long a, long b) {}
     public record Key(int ax, int az, int bx, int bz, int spacing, int limit) {
@@ -62,7 +64,8 @@ public final class TerrainProfiles extends SavedData {
         }
         return data;
     }
-    @Override public CompoundTag save(CompoundTag tag) {
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) { return save(tag); }
+    public CompoundTag save(CompoundTag tag) {
         tag.putInt("Format", 1); tag.putLong("Seed", seed); var entries = new ListTag();
         profiles.forEach((key, heights) -> {
             var entry = new CompoundTag();

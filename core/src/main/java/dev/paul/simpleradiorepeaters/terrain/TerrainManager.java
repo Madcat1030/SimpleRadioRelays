@@ -54,7 +54,7 @@ public final class TerrainManager {
 
     private TerrainManager(MinecraftServer server, Collection<TowerRecord> records) {
         this.server = server;
-        profiles = server.overworld().getDataStorage().computeIfAbsent(TerrainProfiles::load, TerrainProfiles::new, TerrainProfiles.NAME);
+        profiles = server.overworld().getDataStorage().computeIfAbsent(TerrainProfiles.TYPE, TerrainProfiles.NAME);
         profiles.initialize(server.overworld().getSeed());
         updateTips(records);
         profiles.retainColumns(columns);
@@ -266,7 +266,7 @@ public final class TerrainManager {
         }
         if (now % 20 == 0) m.devices.values().removeIf(state -> now - state.used > 600);
         long started = System.nanoTime(); var cfg = RepeatersConfig.INSTANCE.terrain;
-        long budget = TerrainMath.samplingBudgetNanos(cfg.sampleBudgetMs, server.getAverageTickTime());
+        long budget = TerrainMath.samplingBudgetNanos(cfg.sampleBudgetMs, server.getCurrentSmoothedTickTime());
         for (int i = 0; i < cfg.samplesPerTick && (i == 0 || System.nanoTime() - started < budget); i++) {
             boolean device = !m.deviceJobs.isEmpty() && (m.relayJobs.isEmpty() || m.workTurn++ % 4 == 3);
             Deque<Job> queue = device ? m.deviceJobs : m.relayJobs;

@@ -1,5 +1,6 @@
 package dev.paul.simpleradiorepeaters.block;
 
+import com.mojang.serialization.MapCodec;
 import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import dev.paul.simpleradiorepeaters.monitor.MonitorScreen;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 
 public final class RelayMonitorBlock extends ChannelBankBlock {
+    private static final MapCodec<RelayMonitorBlock> CODEC = simpleCodec(RelayMonitorBlock::new);
+
+    @Override protected MapCodec<? extends RelayMonitorBlock> codec() { return CODEC; }
+
     public RelayMonitorBlock(Properties properties) { super(properties); }
     @Override protected String tooltip() { return "tooltip.simpleradio_repeaters.monitor"; }
     @Override protected int cardAt(Vec3 local) {

@@ -1,5 +1,6 @@
 package dev.paul.simpleradiorepeaters.block;
 
+import com.mojang.serialization.MapCodec;
 import com.codinglitch.simpleradio.core.registry.SimpleRadioBlocks;
 import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import dev.paul.simpleradiorepeaters.network.TowerManager;
@@ -19,6 +20,10 @@ import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class RelayBlock extends BaseEntityBlock {
+    private static final MapCodec<RelayBlock> CODEC = simpleCodec(RelayBlock::new);
+
+    @Override protected MapCodec<? extends RelayBlock> codec() { return CODEC; }
+
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public RelayBlock(Properties properties) {
@@ -36,7 +41,13 @@ public final class RelayBlock extends BaseEntityBlock {
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, SimpleRadioRepeaters.RELAY_ENTITY, RelayBlockEntity::tick);
     }
-    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        return BankConnection.itemResult(use(state, level, pos, player, hand, hit));
+    }
+
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (RelayAttachment.of(held) != RelayAttachment.NONE) {
             if (!(level.getBlockEntity(pos) instanceof RelayBlockEntity relay)) return InteractionResult.PASS;

@@ -1,5 +1,6 @@
 package dev.paul.simpleradiodirectional.block;
 
+import com.mojang.serialization.MapCodec;
 import dev.paul.simpleradiodirectional.DirectionalAntenna;
 import dev.paul.simpleradiodirectional.radio.DishManager;
 import dev.paul.simpleradiodirectional.radio.DishPattern;
@@ -9,6 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
@@ -19,6 +21,13 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Invisible occupied cells retain selection, collision and a single whole-dish drop. */
 public final class DishPartBlock extends Block {
+    private static final MapCodec<DishPartBlock> PARABOLIC_CODEC = simpleCodec(DishPartBlock::new);
+    private static final MapCodec<DishPartBlock> WIDE_CODEC = simpleCodec(properties -> new DishPartBlock(properties, DishPattern.WIDE));
+
+    @Override protected MapCodec<DishPartBlock> codec() {
+        return pattern == DishPattern.WIDE ? WIDE_CODEC : PARABOLIC_CODEC;
+    }
+
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 8);
     private final DishPattern pattern;
@@ -38,7 +47,15 @@ public final class DishPartBlock extends Block {
     }
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape(state.getValue(FACING)); }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        var result = use(state, level, pos, player, hand, hit);
+        return result == InteractionResult.PASS ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                : ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                            InteractionHand hand, BlockHitResult hit) {
         BlockPos center = DishGeometry.center(pos, state.getValue(FACING), state.getValue(PART));
         if (!level.hasChunkAt(center)) return InteractionResult.PASS;
@@ -46,7 +63,7 @@ public final class DishPartBlock extends Block {
         return dish.is(DirectionalAntenna.receiver(pattern)) ? DirectionalAntenna.receiver(pattern).use(dish, level, center, player, hand,
                 new BlockHitResult(hit.getLocation(), hit.getDirection(), center, hit.isInside())) : InteractionResult.PASS;
     }
-    @Override public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) { return new ItemStack(DirectionalAntenna.receiver(pattern)); }
+    @Override public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) { return new ItemStack(DirectionalAntenna.receiver(pattern)); }
     @Override public BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
     @Override public BlockState mirror(BlockState state, Mirror mirror) {
         Direction facing = state.getValue(FACING), mirrored = mirror.mirror(facing);

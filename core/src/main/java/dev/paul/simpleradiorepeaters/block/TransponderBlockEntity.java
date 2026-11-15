@@ -3,6 +3,7 @@ package dev.paul.simpleradiorepeaters.block;
 import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import dev.paul.simpleradiorepeaters.network.TransponderChannels;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -15,6 +16,6 @@ public final class TransponderBlockEntity extends ChannelBankBlockEntity {
         if (mode != value) { mode = java.util.Objects.requireNonNull(value); configurationChanged(); }
     }
     @Override public TransponderChannels transponderChannels() { return TransponderChannels.of(cardStates(), mode); }
-    @Override protected void saveAdditional(CompoundTag tag) { super.saveAdditional(tag); tag.putString("Mode", mode.name()); }
-    @Override public void load(CompoundTag tag) { super.load(tag); mode = TransponderChannels.Mode.load(tag); }
+    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) { super.saveAdditional(tag, registries); tag.putString("Mode", mode.name()); }
+    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) { super.loadAdditional(tag, registries); mode = TransponderChannels.Mode.load(tag); }
 }

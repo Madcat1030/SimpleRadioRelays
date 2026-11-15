@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 /** Current-language pagination and recipe pages; books never store a stale copy of the guide. */
-public final class HandbookBook implements BookViewScreen.BookAccess {
+public final class HandbookBook {
     private static final int WIDTH = 114, LINES = 14;
     public record Page(FormattedText text, @Nullable ResourceLocation recipe) {}
     private final List<Page> pages;
@@ -35,7 +35,7 @@ public final class HandbookBook implements BookViewScreen.BookAccess {
             for (var entry : chapter.entries()) {
                 if (entry.recipeId() != null) {
                     pages.add(new Page(page(heading, List.of(), link("handbook.simpleradio_repeaters.contents", contentsPage)),
-                            new ResourceLocation(entry.recipeId())));
+                            ResourceLocation.parse(entry.recipeId())));
                 } else pages.addAll(textPages(heading, lines(font, Component.translatable(entry.textKey())),
                         link("handbook.simpleradio_repeaters.contents", contentsPage)));
             }
@@ -88,6 +88,17 @@ public final class HandbookBook implements BookViewScreen.BookAccess {
         return FormattedText.composite(pieces);
     }
     @Nullable public ResourceLocation recipe(int page) { return page >= 0 && page < pages.size() ? pages.get(page).recipe() : null; }
-    @Override public int getPageCount() { return pages.size(); }
-    @Override public FormattedText getPageRaw(int page) { return page >= 0 && page < pages.size() ? pages.get(page).text() : FormattedText.EMPTY; }
+    public int getPageCount() { return pages.size(); }
+    BookViewScreen.BookAccess bookAccess() {
+        return new BookViewScreen.BookAccess(pages.stream().map(page -> asComponent(page.text())).toList());
+    }
+
+    private static Component asComponent(FormattedText value) {
+        MutableComponent text = Component.empty();
+        value.visit((style, run) -> {
+            text.append(Component.literal(run).withStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return text;
+    }
 }

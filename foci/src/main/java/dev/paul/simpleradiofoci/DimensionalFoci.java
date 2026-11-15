@@ -27,7 +27,7 @@ public final class DimensionalFoci implements ModInitializer {
         // Retain established item IDs; only this addon registers their items and resources.
         Registry.register(BuiltInRegistries.ITEM, SimpleRadioRepeaters.id("nether_focus"), NETHER_FOCUS);
         Registry.register(BuiltInRegistries.ITEM, SimpleRadioRepeaters.id("end_focus"), END_FOCUS);
-        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, new net.minecraft.resources.ResourceLocation(ID, "foci"),
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ID, "foci"),
                 FabricItemGroup.builder().title(Component.translatable("itemGroup.simpleradio_repeaters_foci"))
                         .icon(() -> new ItemStack(END_FOCUS)).displayItems((parameters, output) -> {
                             output.accept(NETHER_FOCUS); output.accept(END_FOCUS);

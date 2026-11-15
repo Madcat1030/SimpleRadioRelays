@@ -9,6 +9,7 @@ import dev.paul.simpleradiorepeaters.radio.RelayAttachment;
 import dev.paul.simpleradiorepeaters.radio.RelayCatalysts;
 import dev.paul.simpleradiorepeaters.radio.RelayIntegrations;
 
+import dev.paul.simpleradiorepeaters.item.RadioItemStacks;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -434,8 +435,8 @@ public final class RelayBlockEntity extends BlockEntity implements Frequencing {
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     @Override
@@ -453,17 +454,17 @@ public final class RelayBlockEntity extends BlockEntity implements Frequencing {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         if (tag.hasUUID("RelayId")) relayId = tag.getUUID("RelayId");
         catalyst =
                 tag.contains("Catalyst", Tag.TAG_COMPOUND)
-                        ? ItemStack.of(tag.getCompound("Catalyst"))
+                        ? RadioItemStacks.load(registries, tag.getCompound("Catalyst"))
                         : ItemStack.EMPTY;
         if (!catalyst.isEmpty()) catalyst.setCount(1);
         attachment =
                 tag.contains("Attachment", Tag.TAG_COMPOUND)
-                        ? ItemStack.of(tag.getCompound("Attachment"))
+                        ? RadioItemStacks.load(registries, tag.getCompound("Attachment"))
                         : ItemStack.EMPTY;
         if (!attachment.isEmpty()) attachment.setCount(1);
         transponder =
@@ -498,11 +499,11 @@ public final class RelayBlockEntity extends BlockEntity implements Frequencing {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         tag.putUUID("RelayId", relayId);
-        if (!catalyst.isEmpty()) tag.put("Catalyst", catalyst.save(new CompoundTag()));
-        if (!attachment.isEmpty()) tag.put("Attachment", attachment.save(new CompoundTag()));
+        if (!catalyst.isEmpty()) tag.put("Catalyst", catalyst.save(registries));
+        if (!attachment.isEmpty()) tag.put("Attachment", attachment.save(registries));
         if (transponder != null) tag.put("Transponder", transponder.save());
         tag.putBoolean("Enabled", enabled);
         tag.putInt("AntennaScore", antennaPower);

@@ -1,5 +1,7 @@
 package dev.paul.simpleradiorepeaters.radio;
 
+import dev.paul.simpleradiorepeaters.item.CardState;
+
 import com.codinglitch.simpleradio.ServerSimpleRadioApi;
 import com.codinglitch.simpleradio.SimpleRadioLibrary;
 import com.codinglitch.simpleradio.core.registry.SimpleRadioFrequencing;
@@ -67,11 +69,11 @@ public final class RelayDiagnostics {
             if (chunk == null) { lines.add("LIVE " + tower.id() + " chunk unloaded"); continue; }
             var entity = BankConnection.entity(world, tower.position());
             lines.add("LIVE " + tower.id() + " block=" + chunk.getBlockState(tower.position()) + " entity="
-                    + (entity == null ? "pending/missing" : entity.getClass().getSimpleName() + " nbt=" + entity.saveWithoutMetadata()));
+                    + (entity == null ? "pending/missing" : entity.getClass().getSimpleName() + " nbt=" + entity.saveWithoutMetadata(world.registryAccess())));
             if (tower.cardBank() != null) {
                 var module = BankConnection.entity(world, tower.cardBank().position());
                 lines.add("MODULE " + tower.id() + " " + (module == null ? "pending/missing" : module.getClass().getSimpleName()
-                        + " nbt=" + module.saveWithoutMetadata()));
+                        + " nbt=" + module.saveWithoutMetadata(world.registryAccess())));
             }
         }
         var api = ServerSimpleRadioApi.getInstance();
@@ -93,7 +95,7 @@ public final class RelayDiagnostics {
             lines.add("FREQUENCY " + channel + " registered=" + (live != null) + " receivers="
                     + (live == null ? 0 : live.getReceivers().size()) + " transmitters=" + (live == null ? 0 : live.getTransmitters().size()));
         }
-        ChannelKey input = ChannelKey.from(held.getTag());
+        ChannelKey input = CardState.readTuning(held).channel();
         FrequencingType sourceType = held.getItem() instanceof WalkieTalkieItem ? SimpleRadioFrequencing.WALKIE_TALKIE
                 : held.getItem() instanceof TransceiverItem ? SimpleRadioFrequencing.TRANSCEIVER : null;
         if (input != null && sourceType != null) {

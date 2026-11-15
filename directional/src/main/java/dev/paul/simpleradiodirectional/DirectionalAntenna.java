@@ -29,7 +29,7 @@ public final class DirectionalAntenna implements ModInitializer {
     public static final DishPartBlock PART = new DishPartBlock(properties());
     public static final DishPartBlock ARRAY_PART = new DishPartBlock(properties(), DishPattern.WIDE);
     public static BlockEntityType<DishBlockEntity> DISH_ENTITY;
-    public static ResourceLocation id(String name) { return new ResourceLocation(ID, name); }
+    public static ResourceLocation id(String name) { return ResourceLocation.fromNamespaceAndPath(ID, name); }
     public static ParabolicReceiverBlock receiver(DishPattern pattern) { return pattern == DishPattern.WIDE ? ARRAY : DISH; }
     public static DishPartBlock part(DishPattern pattern) { return pattern == DishPattern.WIDE ? ARRAY_PART : PART; }
     private static BlockBehaviour.Properties properties() {
@@ -61,7 +61,7 @@ public final class DirectionalAntenna implements ModInitializer {
     }
     private static void registerItem(String name, ParabolicReceiverBlock block, String patternKey) {
         Registry.register(BuiltInRegistries.ITEM, id(name), new BlockItem(block, new Item.Properties()) {
-            @Override public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+            @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
                 lines.add(Component.translatable("tooltip.simpleradio_directional.mount").withStyle(ChatFormatting.GRAY));
                 lines.add(Component.translatable("tooltip.simpleradio_directional." + patternKey).withStyle(ChatFormatting.DARK_GRAY));
                 lines.add(Component.translatable("tooltip.simpleradio_directional.aim").withStyle(ChatFormatting.GRAY));

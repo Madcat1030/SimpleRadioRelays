@@ -20,7 +20,7 @@ public final class HandbookItem extends Item {
         if (level.isClientSide) reader.run();
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
-    @Override public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.simpleradio_repeaters.handbook").withStyle(ChatFormatting.GRAY));
     }
 }

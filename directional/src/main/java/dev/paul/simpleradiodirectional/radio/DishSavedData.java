@@ -1,10 +1,12 @@
 package dev.paul.simpleradiodirectional.radio;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
 import net.minecraft.world.level.saveddata.SavedData;
 import java.util.*;
 
 public final class DishSavedData extends SavedData {
+    public static final Factory<DishSavedData> TYPE = new Factory<>(DishSavedData::new, (tag, registries) -> load(tag), null);
     public static final String NAME = "simpleradio_directional_dishes";
     final Map<Key, Dish> dishes = new HashMap<>();
     final Map<Key, Set<Long>> relays = new HashMap<>();
@@ -25,7 +27,8 @@ public final class DishSavedData extends SavedData {
         }
         return data;
     }
-    @Override public CompoundTag save(CompoundTag tag) {
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) { return save(tag); }
+    public CompoundTag save(CompoundTag tag) {
         var list = new ListTag(); dishes.values().stream()
                 .sorted(Comparator.comparing(d -> d.dimension() + ":" + d.position().asLong()))
                 .forEach(d -> list.add(d.save()));

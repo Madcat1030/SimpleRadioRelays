@@ -1,5 +1,6 @@
 package dev.paul.simpleradiorepeaters.gametest;
 
+import net.minecraft.world.level.GameType;
 import com.codinglitch.simpleradio.ServerSimpleRadioApi;
 import com.codinglitch.simpleradio.core.registry.SimpleRadioBlocks;
 import com.codinglitch.simpleradio.central.Frequency;
@@ -30,7 +31,7 @@ public class ExpansionHardwareGameTests implements FabricGameTest {
     public void transponder_mines_with_a_stone_pickaxe_and_drops_its_block(GameTestHelper helper) {
         ServerLevel level=helper.getLevel(); BlockPos pos=helper.absolutePos(new BlockPos(2,2,2));
         level.setBlock(pos,SimpleRadioRepeaters.TRANSPONDER.defaultBlockState(),3);
-        var state=level.getBlockState(pos); var player=helper.makeMockPlayer(); player.setOnGround(true);
+        var state=level.getBlockState(pos); var player=helper.makeMockPlayer(GameType.SURVIVAL); player.setOnGround(true);
         ItemStack pickaxe=new ItemStack(Items.STONE_PICKAXE);
         player.setItemInHand(InteractionHand.MAIN_HAND,pickaxe);
         check(state.is(BlockTags.MINEABLE_WITH_PICKAXE) && state.is(BlockTags.NEEDS_STONE_TOOL)
@@ -75,7 +76,7 @@ public class ExpansionHardwareGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void transponder_controls_and_relay_sockets_target_the_visible_parts_in_all_facings(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var player = helper.makeMockPlayer(); player.getAbilities().instabuild = false; var hand = InteractionHand.MAIN_HAND;
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.getAbilities().instabuild = false; var hand = InteractionHand.MAIN_HAND;
         for (Direction facing : Direction.Plane.HORIZONTAL) {
             level.setBlock(pos, SimpleRadioRepeaters.TRANSPONDER.defaultBlockState().setValue(ChannelBankBlock.FACING, facing), 3);
             TransponderBlockEntity module = (TransponderBlockEntity) level.getBlockEntity(pos);
@@ -84,13 +85,13 @@ public class ExpansionHardwareGameTests implements FabricGameTest {
                 ItemStack held = card(450 + slot); player.setItemInHand(hand, held);
                 SimpleRadioRepeaters.TRANSPONDER.use(module.getBlockState(), level, pos, player, hand,
                         hit(pos, facing, TransponderBlock.slotX(slot) + 2, TransponderBlock.slotY(slot) + 3.5));
-                check(held.isEmpty() && ItemStack.isSameItemSameTags(module.getItem(slot), card(450 + slot)),
+                check(held.isEmpty() && ItemStack.isSameItemSameComponents(module.getItem(slot), card(450 + slot)),
                         "Clicks in the one-pixel band above a card must address that slot in every facing");
             }
             check(module.transponderChannels().ready(), "A tuned left/right pair must enable directed ports");
-            ItemStack extra = card(454); player.setItemInHand(hand, extra); CompoundTag before = module.saveWithoutMetadata();
+            ItemStack extra = card(454); player.setItemInHand(hand, extra); CompoundTag before = module.saveWithoutMetadata(helper.getLevel().registryAccess());
             SimpleRadioRepeaters.TRANSPONDER.use(module.getBlockState(), level, pos, player, hand, hit(pos, facing.getOpposite(), 8, 8));
-            check(extra.getCount() == 1 && before.equals(module.saveWithoutMetadata()), "Card clicks on the back must do nothing");
+            check(extra.getCount() == 1 && before.equals(module.saveWithoutMetadata(helper.getLevel().registryAccess())), "Card clicks on the back must do nothing");
             player.setItemInHand(hand, ItemStack.EMPTY);
             SimpleRadioRepeaters.TRANSPONDER.use(module.getBlockState(), level, pos, player, hand, hit(pos, facing, 8, 8));
             check((module.mode() == TransponderChannels.Mode.DUPLEX) && module.getItem(0).getCount() == 1 && module.getItem(1).getCount() == 1,
@@ -102,7 +103,7 @@ public class ExpansionHardwareGameTests implements FabricGameTest {
             player.setItemInHand(hand, ItemStack.EMPTY);
             SimpleRadioRepeaters.TRANSPONDER.use(module.getBlockState(), level, pos, player, hand, hit(pos, facing, 8, 1));
             check(!module.getItem(1).isEmpty(), "An empty front click outside controls must not eject cards");
-            var restored = new TransponderBlockEntity(pos, module.getBlockState()); restored.load(module.saveWithoutMetadata());
+            var restored = new TransponderBlockEntity(pos, module.getBlockState()); restored.loadWithComponents(module.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
             check((restored.mode() == TransponderChannels.Mode.DUPLEX) && restored.transponderChannels().equals(module.transponderChannels())
                     && restored.displayCards().size() == 3, "Card positions, mode and cached labels must survive NBT loading");
             level.setBlock(pos, SimpleRadioRepeaters.RELAY.defaultBlockState().setValue(RelayBlock.FACING, facing), 3);
@@ -114,7 +115,7 @@ public class ExpansionHardwareGameTests implements FabricGameTest {
                 check(held.getCount() == 1 && relay.attachment().is(item) && relay.hasCatalyst(), "The left socket must insert one attachment without disturbing the catalyst");
                 SimpleRadioRepeaters.RELAY.use(relay.getBlockState(), level, pos, player, hand, hit(pos, facing, 12, 4));
                 check(held.getCount() == 1, "A filled attachment socket must not consume a second item");
-                RelayBlockEntity reloaded = new RelayBlockEntity(pos, relay.getBlockState()); reloaded.load(relay.saveWithoutMetadata());
+                RelayBlockEntity reloaded = new RelayBlockEntity(pos, relay.getBlockState()); reloaded.loadWithComponents(relay.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
                 check(reloaded.attachment().is(item) && reloaded.hasCatalyst(), "Both socket items must persist together");
                 player.setItemInHand(hand, ItemStack.EMPTY);
                 for (double[] point : new double[][]{{8,4},{8,12},{4,9},{12,9},{0,4},{16,4}}) {
@@ -196,18 +197,18 @@ public class ExpansionHardwareGameTests implements FabricGameTest {
             check(!manager.isEligible(relay.relayId()), "One card must not activate a transponder");
             module.setItem(1, card(461)); relay.bankChanged();
             check(manager.isEligible(relay.relayId()), "A tuned pair and real antenna must activate it");
-            CompoundTag oldRelay = relay.saveWithoutMetadata(); level.getChunkAt(pos).removeBlockEntity(pos);
+            CompoundTag oldRelay = relay.saveWithoutMetadata(helper.getLevel().registryAccess()); level.getChunkAt(pos).removeBlockEntity(pos);
             module.setMode(TransponderChannels.Mode.DUPLEX); module.setItem(2, card(462));
             TowerRecord latest = manager.snapshot(relay.relayId());
             check((latest.transponder().mode() == TransponderChannels.Mode.DUPLEX) && latest.transponder().rightBottom() != null && latest.attachment() == DimensionalFoci.END,
                     "A loaded module must update its unloaded Relay's mode and ordered ports without losing its focus");
             check(TowerRecord.load(latest.save()).equals(latest), "The saved network snapshot must retain attachment and directional channels");
-            CompoundTag latestModule = module.saveWithoutMetadata(); level.getChunkAt(pos.above()).removeBlockEntity(pos.above());
-            RelayBlockEntity restored = new RelayBlockEntity(pos, relay.getBlockState()); restored.load(oldRelay); level.setBlockEntity(restored);
+            CompoundTag latestModule = module.saveWithoutMetadata(helper.getLevel().registryAccess()); level.getChunkAt(pos.above()).removeBlockEntity(pos.above());
+            RelayBlockEntity restored = new RelayBlockEntity(pos, relay.getBlockState()); restored.loadWithComponents(oldRelay, helper.getLevel().registryAccess()); level.setBlockEntity(restored);
             helper.runAfterDelay(5, () -> {
                 check(manager.snapshot(restored.relayId()).transponder().equals(latest.transponder()),
                         "Older Relay NBT must not overwrite edits while the module entity is still loading");
-                var restoredModule = new TransponderBlockEntity(pos.above(), module.getBlockState()); restoredModule.load(latestModule); level.setBlockEntity(restoredModule);
+                var restoredModule = new TransponderBlockEntity(pos.above(), module.getBlockState()); restoredModule.loadWithComponents(latestModule, helper.getLevel().registryAccess()); level.setBlockEntity(restoredModule);
                 helper.runAfterDelay(8, () -> {
                     check(manager.isEligible(restored.relayId()) && restored.findAssignedBank() == restoredModule
                                     && manager.snapshot(restored.relayId()).transponder().equals(latest.transponder()),
@@ -225,7 +226,7 @@ public class ExpansionHardwareGameTests implements FabricGameTest {
         var level = helper.getLevel();
         for (var pair : Map.of("nether_focus", DimensionalFoci.NETHER_FOCUS, "end_focus", DimensionalFoci.END_FOCUS,
                 "relay_amplifier", SimpleRadioRepeaters.RELAY_AMPLIFIER, "transponder", SimpleRadioRepeaters.TRANSPONDER.asItem()).entrySet()) {
-            var recipe = level.getRecipeManager().byKey(new ResourceLocation(SimpleRadioRepeaters.ID, pair.getKey())).orElseThrow();
+            var recipe = level.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(SimpleRadioRepeaters.ID, pair.getKey())).orElseThrow().value();
             check(recipe.getResultItem(level.registryAccess()).is(pair.getValue()), "Each new recipe must resolve its native ingredients and return its registered item");
         }
         helper.succeed();

@@ -50,7 +50,7 @@ public final class RelayMonitorRenderer implements BlockEntityRenderer<RelayMoni
                 || !hit.getBlockPos().equals(monitor.getBlockPos())) return -1;
         var facing = monitor.getBlockState().getValue(ChannelBankBlock.FACING);
         if (hit.getDirection() != facing) return -1;
-        double range = client.gameMode.getPickRange();
+        double range = client.player.blockInteractionRange();
         if (client.player.getEyePosition(tick).distanceToSqr(hit.getLocation()) > range * range) return -1;
         var local = BankConnection.localHit(monitor.getBlockPos(), facing, hit.getLocation());
         return MonitorScreen.contains(local.x, local.y) ? map.cellAt(local.x, local.y) : -1;
@@ -129,10 +129,10 @@ public final class RelayMonitorRenderer implements BlockEntityRenderer<RelayMoni
 
     private static void linkQuad(VertexConsumer vertices, Matrix4f transform, float x1, float y1,
                                  float x2, float y2, float normalX, float normalY, int color) {
-        vertices.vertex(transform, x1 + normalX, y1 + normalY, -.0007f).color(color).endVertex();
-        vertices.vertex(transform, x2 + normalX, y2 + normalY, -.0007f).color(color).endVertex();
-        vertices.vertex(transform, x2 - normalX, y2 - normalY, -.0007f).color(color).endVertex();
-        vertices.vertex(transform, x1 - normalX, y1 - normalY, -.0007f).color(color).endVertex();
+        vertices.addVertex(transform, x1 + normalX, y1 + normalY, -.0007f).setColor(color);
+        vertices.addVertex(transform, x2 + normalX, y2 + normalY, -.0007f).setColor(color);
+        vertices.addVertex(transform, x2 - normalX, y2 - normalY, -.0007f).setColor(color);
+        vertices.addVertex(transform, x1 - normalX, y1 - normalY, -.0007f).setColor(color);
     }
 
     // Solid strokes preserve the o shape when the font's thin bitmap strokes would undersample.
@@ -150,6 +150,6 @@ public final class RelayMonitorRenderer implements BlockEntityRenderer<RelayMoni
 
     private static void ringVertex(VertexConsumer vertices, Matrix4f transform, MapPoint center,
                                    float[] offset, float radius, int color) {
-        vertices.vertex(transform, center.x() + offset[0] * radius, center.y() + offset[1] * radius, -.001f).color(color).endVertex();
+        vertices.addVertex(transform, center.x() + offset[0] * radius, center.y() + offset[1] * radius, -.001f).setColor(color);
     }
 }

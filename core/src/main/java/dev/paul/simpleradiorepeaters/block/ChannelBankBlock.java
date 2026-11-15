@@ -1,5 +1,6 @@
 package dev.paul.simpleradiorepeaters.block;
 
+import com.mojang.serialization.MapCodec;
 import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import dev.paul.simpleradiorepeaters.network.TowerManager;
 import net.minecraft.ChatFormatting;
@@ -21,6 +22,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class ChannelBankBlock extends BaseEntityBlock {
+    private static final MapCodec<ChannelBankBlock> CODEC = simpleCodec(ChannelBankBlock::new);
+
+    @Override protected MapCodec<? extends ChannelBankBlock> codec() { return CODEC; }
+
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty CONNECTED = BooleanProperty.create("connected");
     public ChannelBankBlock(Properties properties) {
@@ -33,8 +38,8 @@ public class ChannelBankBlock extends BaseEntityBlock {
         BlockState state = context.getLevel().getBlockState(relay);
         return state.is(SimpleRadioRepeaters.RELAY) ? defaultBlockState().setValue(FACING, state.getValue(RelayBlock.FACING)) : null;
     }
-    @Override public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> lines, TooltipFlag flag) {
-        super.appendHoverText(stack, level, lines, flag);
+    @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, lines, flag);
         lines.add(Component.translatable(tooltip()).withStyle(ChatFormatting.GRAY));
     }
     protected String tooltip() { return "tooltip.simpleradio_repeaters.bank"; }
@@ -54,7 +59,13 @@ public class ChannelBankBlock extends BaseEntityBlock {
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, SimpleRadioRepeaters.CHANNEL_BANK_ENTITY, ChannelBankBlockEntity::tick);
     }
-    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        return BankConnection.itemResult(use(state, level, pos, player, hand, hit));
+    }
+
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         if (!held.isEmpty() && !held.is(SimpleRadioRepeaters.CARD)) return InteractionResult.PASS;
         if (hit.getDirection() != state.getValue(FACING)) return InteractionResult.PASS;

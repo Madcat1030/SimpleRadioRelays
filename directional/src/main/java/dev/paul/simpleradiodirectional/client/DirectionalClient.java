@@ -26,8 +26,8 @@ public final class DirectionalClient implements ClientModInitializer {
         BlockRenderLayerMap.INSTANCE.putBlock(DirectionalAntenna.DISH, RenderType.cutout());
         BlockRenderLayerMap.INSTANCE.putBlock(DirectionalAntenna.ARRAY, RenderType.cutout());
         ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake().register(ModelModifier.WRAP_PHASE, (model, context) -> {
-            var id = context.id();
-            if (model == null || !id.getNamespace().equals(DirectionalAntenna.ID)) return model;
+            var id = context.resourceId();
+            if (model == null || id == null || !id.getNamespace().equals(DirectionalAntenna.ID)) return model;
             String prefix = id.getPath().startsWith("block/wide_angle_receiver_aim_")
                     ? "block/wide_angle_receiver_aim_" : "block/parabolic_receiver_aim_";
             if (!id.getPath().startsWith(prefix)) return model;

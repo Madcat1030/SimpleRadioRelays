@@ -5,6 +5,7 @@ import dev.paul.simpleradiorepeaters.item.FrequencyCardItem;
 import dev.paul.simpleradiorepeaters.item.RelayAttachmentItem;
 import dev.paul.simpleradiorepeaters.item.HandbookItem;
 import dev.paul.simpleradiorepeaters.radio.RelayAttachment;
+import dev.paul.simpleradiorepeaters.network.CatalystPackets;
 import dev.paul.simpleradiorepeaters.network.TowerManager;
 import dev.paul.simpleradiorepeaters.radio.RelayCatalysts;
 import dev.paul.simpleradiorepeaters.radio.RelayDiagnostics;
@@ -54,12 +55,11 @@ public final class SimpleRadioRepeaters implements ModInitializer {
     public static BlockEntityType<TransponderBlockEntity> TRANSPONDER_ENTITY;
     public static BlockEntityType<RelayMonitorBlockEntity> RELAY_MONITOR_ENTITY;
 
-    public static ResourceLocation id(String path) { return new ResourceLocation(ID, path); }
-    public static final ResourceLocation CATALYST_CATALOG = id("catalysts");
-    public static final ResourceLocation CATALYST_REQUEST = id("request_catalysts");
+    public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
     private static void syncCatalysts(ServerPlayer player) {
-        var packet = PacketByteBufs.create(); var items = RelayCatalysts.items(); packet.writeVarInt(items.size());
-        items.forEach(packet::writeResourceLocation); ServerPlayNetworking.send(player, CATALYST_CATALOG, packet);
+        if (ServerPlayNetworking.canSend(player, CatalystPackets.Catalog.TYPE)) {
+            ServerPlayNetworking.send(player, new CatalystPackets.Catalog(RelayCatalysts.items()));
+        }
     }
     @Override public void onInitialize() {
         RepeatersConfig.load();
@@ -101,11 +101,14 @@ public final class SimpleRadioRepeaters implements ModInitializer {
                 server.getPlayerList().getPlayers().forEach(SimpleRadioRepeaters::syncCatalysts);
             }
         });
-        ServerPlayNetworking.registerGlobalReceiver(CATALYST_REQUEST, (server, player, handler, packet, sender) ->
-                server.execute(() -> {
-                    if (server.getPlayerList().getPlayer(player.getUUID()) == player && player.connection == handler)
-                        syncCatalysts(player);
-                }));
+        PayloadTypeRegistry.playS2C().register(CatalystPackets.Catalog.TYPE, CatalystPackets.Catalog.CODEC);
+        PayloadTypeRegistry.playC2S().register(CatalystPackets.Request.TYPE, CatalystPackets.Request.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(CatalystPackets.Request.TYPE, (packet, context) -> {
+            var player = context.player();
+            if (context.server().getPlayerList().getPlayer(player.getUUID()) == player) {
+                syncCatalysts(player);
+            }
+        });
         ServerTickEvents.END_SERVER_TICK.register(TowerManager::tick);
         ServerTickEvents.END_SERVER_TICK.register(RelayPerformance::tick);
         ServerChunkEvents.CHUNK_LOAD.register(TowerManager::chunkLoaded);

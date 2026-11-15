@@ -4,6 +4,7 @@ import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import dev.paul.simpleradiorepeaters.item.CardState;
 import dev.paul.simpleradiorepeaters.network.TowerManager;
 import dev.paul.simpleradiorepeaters.network.TransponderChannels;
+import dev.paul.simpleradiorepeaters.item.RadioItemStacks;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -123,13 +124,13 @@ public class ChannelBankBlockEntity extends BlockEntity implements WorldlyContai
         super.setChanged();
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
-    @Override public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveWithoutMetadata(registries); }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag); ContainerHelper.saveAllItems(tag, items); tag.putUUID("CardBankId", bankId);
+    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries); ContainerHelper.saveAllItems(tag, items, registries); tag.putUUID("CardBankId", bankId);
     }
-    @Override public void load(CompoundTag tag) {
-        super.load(tag); items = NonNullList.withSize(slots, ItemStack.EMPTY); ContainerHelper.loadAllItems(tag, items);
+    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries); items = NonNullList.withSize(slots, ItemStack.EMPTY); RadioItemStacks.loadSlots(registries, tag, items);
         if (tag.hasUUID("CardBankId")) bankId = tag.getUUID("CardBankId");
         lastCards = cardStates(); displayCards = null; connectionDirty = true;
     }

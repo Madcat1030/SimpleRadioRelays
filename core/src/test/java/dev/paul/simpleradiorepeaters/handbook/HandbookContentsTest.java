@@ -37,7 +37,7 @@ class HandbookContentsTest {
                     assertFalse(language.get(chapter.titleKey()).getAsString().isBlank());
                     for (var entry : chapter.entries()) {
                         if (entry.textKey() != null) assertFalse(language.get(entry.textKey()).getAsString().isBlank());
-                        else assertNotNull(getClass().getResource("/data/simpleradio_repeaters/recipes/" + entry.recipeId().split(":")[1] + ".json"));
+                        else assertNotNull(getClass().getResource("/data/simpleradio_repeaters/recipe/" + entry.recipeId().split(":")[1] + ".json"));
                     }
                 }
             }

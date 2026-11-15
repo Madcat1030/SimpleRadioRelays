@@ -81,7 +81,7 @@ public final class TowerManager {
                 server.overworld()
                         .getDataStorage()
                         .computeIfAbsent(
-                                TowerSavedData::load, TowerSavedData::new, TowerSavedData.NAME);
+                                TowerSavedData.TYPE, TowerSavedData.NAME);
         TowerManager manager = new TowerManager(server, data);
         MANAGERS.put(server, manager);
         dev.paul.simpleradiorepeaters.terrain.TerrainManager.start(server, data.towers.values());
@@ -265,8 +265,14 @@ public final class TowerManager {
         if (manager == null || !(entity instanceof Wire wire)) return;
         manager.pendingWires.remove(wire);
         var reason = wire.getRemovalReason();
-        // Tracking/chunk unload is not evidence that an antenna was disconnected.
-        if (reason != null && reason.shouldDestroy()) manager.wireChanged(level, wire, true);
+        if (reason == null) return;
+        if (reason.shouldDestroy()) {
+            manager.wireChanged(level, wire, true);
+        } else {
+            // Native 1.21.1 wires leave their old instance in live sockets on unload.
+            // Release those references while retaining the saved antenna connection.
+            wire.cleanUp();
+        }
     }
 
     private static Set<Long> wireEndpoints(ServerLevel level, Wire wire) {
@@ -707,7 +713,7 @@ public final class TowerManager {
         ServerLevel level =
                 server.getLevel(
                         ResourceKey.create(
-                                Registries.DIMENSION, new ResourceLocation(tower.dimension())));
+                                Registries.DIMENSION, ResourceLocation.parse(tower.dimension())));
         if (level == null) return 0;
         Set<UUID> peers = new HashSet<>();
         for (ChannelKey channel : tower.channels()) {

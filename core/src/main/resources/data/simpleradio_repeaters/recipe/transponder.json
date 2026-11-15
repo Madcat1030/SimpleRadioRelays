@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "IGI",
-    "RCR",
+    "RCT",
     "IWI"
   ],
   "key": {
@@ -16,15 +16,23 @@
     "R": {
       "item": "simpleradio:receiving_module"
     },
-    "C": {
-      "item": "minecraft:compass"
+    "C": [
+      {
+        "item": "minecraft:amethyst_block"
+      },
+      {
+        "item": "minecraft:gilded_blackstone"
+      }
+    ],
+    "T": {
+      "item": "simpleradio:transmitting_module"
     },
     "W": {
       "item": "simpleradio:copper_wire"
     }
   },
   "result": {
-    "item": "simpleradio_repeaters:relay_monitor",
+    "id": "simpleradio_repeaters:transponder",
     "count": 1
   }
 }

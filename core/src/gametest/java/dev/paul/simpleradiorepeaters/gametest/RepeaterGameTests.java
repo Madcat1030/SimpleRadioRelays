@@ -1,5 +1,7 @@
 package dev.paul.simpleradiorepeaters.gametest;
 
+import com.codinglitch.simpleradio.core.SimpleRadioComponents;
+import net.minecraft.world.level.GameType;
 import com.codinglitch.simpleradio.ServerSimpleRadioApi;
 import com.codinglitch.simpleradio.central.*;
 import com.codinglitch.simpleradio.core.registry.*;
@@ -53,7 +55,7 @@ public class RepeaterGameTests implements FabricGameTest {
                 check(manager.snapshot(id) == null, "Chunk-load reconciliation must delete an absent bank");
                 check(manager.network(level, channel) != before && manager.network(level, channel).towers().stream().noneMatch(n -> n.id().equals(id)),
                         "Deleting a stale record must invalidate cached relay routes");
-                TowerSavedData data = level.getServer().overworld().getDataStorage().computeIfAbsent(TowerSavedData::load, TowerSavedData::new, TowerSavedData.NAME);
+                TowerSavedData data = level.getServer().overworld().getDataStorage().computeIfAbsent(TowerSavedData.TYPE, TowerSavedData.NAME);
                 check(data.isDirty() && !TowerSavedData.load(data.save(new CompoundTag())).towers.containsKey(id),
                         "The deletion must be saved so restarting cannot restore the ghost relay");
                 helper.succeed();
@@ -90,12 +92,12 @@ public class RepeaterGameTests implements FabricGameTest {
         RelayBlockEntity bank = configuredRelay(level, core, 83);
         helper.runAfterDelay(40, () -> {
             TowerManager manager = TowerManager.get(level.getServer()); TowerRecord verified = manager.snapshot(bank.relayId());
-            CompoundTag nbt = bank.saveWithoutMetadata(); BlockPos pos = bank.getBlockPos(); var chunk = level.getChunkAt(pos);
+            CompoundTag nbt = bank.saveWithoutMetadata(helper.getLevel().registryAccess()); BlockPos pos = bank.getBlockPos(); var chunk = level.getChunkAt(pos);
             chunk.removeBlockEntity(pos);
             ServerChunkEvents.CHUNK_LOAD.invoker().onChunkLoad(level, chunk);
             helper.runAfterDelay(8, () -> {
                 check(manager.snapshot(bank.relayId()).equals(verified), "A bank block awaiting its entity must keep its verified record");
-                RelayBlockEntity restored = new RelayBlockEntity(pos, bank.getBlockState()); restored.load(nbt);
+                RelayBlockEntity restored = new RelayBlockEntity(pos, bank.getBlockState()); restored.loadWithComponents(nbt, helper.getLevel().registryAccess());
                 level.setBlockEntity(restored);
                 helper.runAfterDelay(8, () -> {
                     check(manager.isEligible(restored.relayId()) && manager.snapshot(restored.relayId()).antennaScore() == verified.antennaScore(),
@@ -141,7 +143,7 @@ public class RepeaterGameTests implements FabricGameTest {
         RelayBlockEntity relay = configuredRelay(level, core, 96);
         helper.runAfterDelay(40, () -> {
             TowerManager manager = TowerManager.get(level.getServer()); ChannelBankBlockEntity bank = relay.findAssignedBank();
-            var player = helper.makeMockPlayer(); player.setPos(bank.getBlockPos().getCenter());
+            var player = helper.makeMockPlayer(GameType.SURVIVAL); player.setPos(bank.getBlockPos().getCenter());
             check(relay.displayStatus() == 0 && manager.isEligible(relay.relayId()), "Fixture must finish antenna verification");
             TowerRecord snapshot = manager.snapshot(relay.relayId());
             bank.setChanged(); bank.setItem(0, bank.getItem(0).copy()); relay.setEnabled(true);
@@ -176,7 +178,7 @@ public class RepeaterGameTests implements FabricGameTest {
                         check(relay.displayStatus() == 0, "Card verification must finish");
                         var frequencies = ServerSimpleRadioApi.getInstance().frequencies();
                         String number = frequencies.incrementFrequency(frequencies.defaultFrequency(), 97);
-                        bank.getItem(0).getOrCreateTag().putString("frequency", number); bank.setChanged();
+                        bank.getItem(0).set(SimpleRadioComponents.FREQUENCY, number); bank.setChanged();
                         check(relay.displayStatus() == 6 && manager.snapshot(relay.relayId()).channels().contains(new ChannelKey(number, "AM")),
                                 "In-place card tuning must publish and verify the new channel");
                         level.setBlock(relay.getBlockPos(), Blocks.AIR.defaultBlockState(), 3); helper.succeed();
@@ -194,7 +196,7 @@ public class RepeaterGameTests implements FabricGameTest {
         var api = ServerSimpleRadioApi.getInstance();
         SimpleRadioRepeaters.CARD.setFrequency(blank, api.frequencies().defaultFrequency(), Frequency.Modulation.AMPLITUDE);
         check(FrequencyCardItem.isTuned(blank), "Native tuning must store channel fields");
-        check(blank.getTag().getString("modulation").equals("AM"), "Card must store native AM shorthand"); helper.succeed();
+        check(blank.get(SimpleRadioComponents.MODULATION) == Frequency.Modulation.AMPLITUDE, "Card must store native AM shorthand"); helper.succeed();
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
@@ -207,12 +209,12 @@ public class RepeaterGameTests implements FabricGameTest {
             TowerManager manager = TowerManager.get(level.getServer()); relay.refresh(manager);
             check(relay.getAntennaPower() > 0 && manager.isEligible(relay.relayId()), "Split hardware must scan the native antenna");
             check(manager.snapshot(relay.relayId()).antennaBase().equals(core), "A directly mounted relay must use the core centre as its radio origin");
-            CompoundTag saved = relay.saveWithoutMetadata();
-            RelayBlockEntity restored = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); restored.load(saved);
+            CompoundTag saved = relay.saveWithoutMetadata(helper.getLevel().registryAccess());
+            RelayBlockEntity restored = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); restored.loadWithComponents(saved, helper.getLevel().registryAccess());
             check(restored.relayId().equals(relay.relayId()) && restored.hasCatalyst(), "Relay identity and direct catalyst must survive reload");
             check(!saved.contains("Items") && !((Object) restored instanceof net.minecraft.world.Container), "Relay must have no inventory");
             ChannelBankBlockEntity restoredBank = new ChannelBankBlockEntity(bank.getBlockPos(), bank.getBlockState());
-            restoredBank.load(bank.saveWithoutMetadata());
+            restoredBank.loadWithComponents(bank.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
             check(restoredBank.bankId().equals(bank.bankId()) && restoredBank.getItem(0).is(SimpleRadioRepeaters.CARD),
                     "The separate bank must retain its six-card inventory and identity");
             check(restoredBank.getContainerSize() == 6 && restored.cardBank().id().equals(bank.bankId()), "Relay must refer to the separate six-slot bank");
@@ -259,14 +261,14 @@ public class RepeaterGameTests implements FabricGameTest {
                 check(TowerRecord.load(manager.snapshot(bank.relayId()).save()).antennaBase().equals(remoteCore),
                         "The remote antenna origin must survive network persistence");
                 int score = bank.getAntennaPower();
-                CompoundTag tag = bank.saveWithoutMetadata();
+                CompoundTag tag = bank.saveWithoutMetadata(helper.getLevel().registryAccess());
                 tag.putInt("AntennaScore", 0); // A block-entity cache can lag the authoritative saved network record.
                 near.getRouter().wires.clear(); far.getRouter().wires.clear();
                 AntennaScanner.Result early = AntennaScanner.scan(level, bank.getBlockPos(), bank.corePos());
                 check(early.complete() && early.score() == 0, "Reproduce native lookup's transient zero before the wire reattaches");
                 bank.setRemoved();
                 RelayBlockEntity restored = new RelayBlockEntity(bank.getBlockPos(), bank.getBlockState());
-                restored.load(tag); level.setBlockEntity(restored);
+                restored.loadWithComponents(tag, helper.getLevel().registryAccess()); level.setBlockEntity(restored);
                 RelayBlockEntity.tick(level, restored.getBlockPos(), restored.getBlockState(), restored);
                 check(restored.getAntennaPower() == score, "Reload must recover the authoritative cached score");
                 check(manager.isEligible(restored.relayId()), "The first reload tick must retain relay eligibility");
@@ -275,7 +277,7 @@ public class RepeaterGameTests implements FabricGameTest {
                     check(near.hasWire(wire) && far.hasWire(wire), "Native wire tick must reconnect both endpoints");
                     check(restored.getAntennaPower() == score && manager.isEligible(restored.relayId()), "Bank must recover without an enable toggle");
                     check(manager.snapshot(restored.relayId()).antennaBase().equals(remoteCore), "Restored wire scan must retain the same remote antenna origin");
-                    check(restored.saveWithoutMetadata().getInt("AntennaScore") == score, "Refreshed score must be saved in the block entity");
+                    check(restored.saveWithoutMetadata(helper.getLevel().registryAccess()).getInt("AntennaScore") == score, "Refreshed score must be saved in the block entity");
                     TowerRecord connected = manager.snapshot(restored.relayId());
                     BlockPos unavailable = core.offset(20000, 0, 0);
                     check(!level.hasChunkAt(unavailable), "The simulated missing dependency must be unloaded");
@@ -412,13 +414,13 @@ public class RepeaterGameTests implements FabricGameTest {
         level.setBlock(core.above(), SimpleRadioBlocks.ANTENNA.defaultBlockState(), 3);
         RelayBlockEntity relay = configuredRelay(level, core, 102);
         helper.runAfterDelay(40, () -> {
-            TowerManager manager = TowerManager.get(level.getServer()); CompoundTag old = relay.saveWithoutMetadata();
+            TowerManager manager = TowerManager.get(level.getServer()); CompoundTag old = relay.saveWithoutMetadata(helper.getLevel().registryAccess());
             ChannelBankBlockEntity bank = relay.findAssignedBank();
             level.getChunkAt(relay.getBlockPos()).removeBlockEntity(relay.getBlockPos());
             level.setBlock(bank.getBlockPos(), Blocks.AIR.defaultBlockState(), 3);
             check(!manager.isEligible(relay.relayId()) && manager.snapshot(relay.relayId()).cardBank() == null,
                     "Removing a Bank must immediately clear its saved Relay configuration");
-            RelayBlockEntity restored = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); restored.load(old); level.setBlockEntity(restored);
+            RelayBlockEntity restored = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); restored.loadWithComponents(old, helper.getLevel().registryAccess()); level.setBlockEntity(restored);
             helper.runAfterDelay(3, () -> {
                 check(restored.cardBank() == null && restored.channels().isEmpty() && !manager.isEligible(restored.relayId()),
                         "Older Relay NBT must not revive a removed controller");
@@ -435,18 +437,18 @@ public class RepeaterGameTests implements FabricGameTest {
         RelayBlockEntity relay = configuredRelay(level, core, 103);
         helper.runAfterDelay(40, () -> {
             TowerManager manager = TowerManager.get(level.getServer()); TowerRecord saved = manager.snapshot(relay.relayId());
-            ChannelBankBlockEntity bank = relay.findAssignedBank(); CompoundTag tag = bank.saveWithoutMetadata();
+            ChannelBankBlockEntity bank = relay.findAssignedBank(); CompoundTag tag = bank.saveWithoutMetadata(helper.getLevel().registryAccess());
             var chunk = level.getChunkAt(bank.getBlockPos()); chunk.removeBlockEntity(bank.getBlockPos());
             ServerChunkEvents.CHUNK_LOAD.invoker().onChunkLoad(level, chunk);
             helper.runAfterDelay(8, () -> {
                 check(saved.equals(manager.snapshot(relay.relayId())) && manager.isEligible(relay.relayId()),
                         "A Bank block awaiting entity data must retain the verified channel cache");
-                ChannelBankBlockEntity restored = new ChannelBankBlockEntity(bank.getBlockPos(), bank.getBlockState()); restored.load(tag); level.setBlockEntity(restored);
+                ChannelBankBlockEntity restored = new ChannelBankBlockEntity(bank.getBlockPos(), bank.getBlockState()); restored.loadWithComponents(tag, helper.getLevel().registryAccess()); level.setBlockEntity(restored);
                 helper.runAfterDelay(8, () -> {
                     check(saved.equals(manager.snapshot(relay.relayId())), "Matching Bank identity must recover without a toggle");
-                    ChannelBankBlockEntity copy = new ChannelBankBlockEntity(bank.getBlockPos(), bank.getBlockState()); copy.load(restored.getUpdateTag());
-                    RelayBlockEntity relayCopy = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); relayCopy.load(relay.getUpdateTag());
-                    check(copy.cardStates().equals(restored.cardStates()) && copy.getUpdatePacket() != null,
+                    ChannelBankBlockEntity copy = new ChannelBankBlockEntity(bank.getBlockPos(), bank.getBlockState()); copy.loadWithComponents(restored.getUpdateTag(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+                    RelayBlockEntity relayCopy = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); relayCopy.loadWithComponents(relay.getUpdateTag(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+                    check(copy.cardStates().equals(restored.cardStates()) && restored.getUpdatePacket() != null,
                             "Client update data must include card presence, frequency and modulation");
                     check(relayCopy.hasCatalyst() && relayCopy.getAntennaPower() == relay.getAntennaPower()
                             && relayCopy.displayStatus() == relay.displayStatus() && relayCopy.displayPeers() == relay.displayPeers(),
@@ -489,8 +491,8 @@ public class RepeaterGameTests implements FabricGameTest {
         check(full != empty && empty.stream().noneMatch(ChannelBankBlockEntity.CardDisplay::present),
                 "Insertion must replace the display snapshot without mutating the previous one");
         for (int slot = 0; slot < 6; slot++) {
-            var card = full.get(slot); var tag = bank.getItem(slot).getTag();
-            check(card.present() && card.label().equals(tag.getString("frequency") + " " + tag.getString("modulation")),
+            var card = full.get(slot); var tuning = dev.paul.simpleradiorepeaters.item.CardState.of(bank.getItem(slot));
+            check(card.present() && card.label().equals(tuning.frequency() + " " + tuning.modulation()),
                     "Each visible slot must retain its own stored tuning labels");
         }
         for (int frame = 0; frame < 120; frame++) check(bank.displayCards() == full, "Unchanged frames must reuse the same snapshot");
@@ -503,19 +505,19 @@ public class RepeaterGameTests implements FabricGameTest {
         var blank = bank.displayCards().get(3);
         check(blank.present() && blank.label().equals("BLANK --"),
                 "An inserted untuned card must keep the existing blank labels");
-        bank.getItem(0).getOrCreateTag().putString("frequency", "000.77");
-        bank.getItem(0).getOrCreateTag().putString("modulation", "FM"); bank.setChanged();
+        bank.getItem(0).set(SimpleRadioComponents.FREQUENCY, "000.77");
+        bank.getItem(0).set(SimpleRadioComponents.MODULATION, Frequency.modulationOf("FM")); bank.setChanged();
         var retuned = bank.displayCards();
         check(retuned != full && retuned.get(0).label().equals("000.77 FM"),
                 "An in-place tuning edit with setChanged must refresh both labels");
-        bank.getItem(2).getOrCreateTag().putString("modulation", "invalid"); bank.setChanged();
+        bank.getItem(2).remove(SimpleRadioComponents.MODULATION); bank.setChanged();
         check(bank.displayCards().get(2).label().equals("BLANK --"), "Invalid tuning must retain the existing blank-card appearance");
         ChannelBankBlockEntity clientCopy = new ChannelBankBlockEntity(BlockPos.ZERO, state);
-        clientCopy.displayCards(); clientCopy.load(bank.getUpdateTag());
+        clientCopy.displayCards(); clientCopy.loadWithComponents(bank.getUpdateTag(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
         var received = clientCopy.displayCards();
         check(received.equals(bank.displayCards()) && clientCopy.displayCards() == received,
                 "Initial chunk/update data must replace an existing display cache and then reuse it");
-        bank.removeItem(0, 1); clientCopy.load(bank.getUpdateTag());
+        bank.removeItem(0, 1); clientCopy.loadWithComponents(bank.getUpdateTag(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
         check(!clientCopy.displayCards().get(0).present() && received.get(0).present(),
                 "A later update packet must remove stale labels without mutating an earlier snapshot");
         ItemStack extracted = clientCopy.removeItemNoUpdate(1);
@@ -531,7 +533,7 @@ public class RepeaterGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void card_hit_bands_accept_the_card_and_one_row_above_in_every_facing(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var player = helper.makeMockPlayer(); player.getAbilities().instabuild = false;
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.getAbilities().instabuild = false;
         int[] order = {5, 3, 1, 4, 2, 0};
         for (Direction facing : Direction.Plane.HORIZONTAL) {
             level.setBlock(pos, SimpleRadioRepeaters.CHANNEL_BANK.defaultBlockState().setValue(ChannelBankBlock.FACING, facing), 3);
@@ -545,16 +547,16 @@ public class RepeaterGameTests implements FabricGameTest {
                     var hit = bankFrontHit(pos, facing, x, (bottom + offset) / 16);
                     SimpleRadioRepeaters.CHANNEL_BANK.use(bank.getBlockState(), level, pos, player,
                             net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-                    check(held.isEmpty() && ItemStack.isSameItemSameTags(bank.getItem(slot), expected),
+                    check(held.isEmpty() && ItemStack.isSameItemSameComponents(bank.getItem(slot), expected),
                             "Clicks on or above a card must insert into that exact slot in every facing");
                 }
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                CompoundTag before = bank.saveWithoutMetadata();
+                CompoundTag before = bank.saveWithoutMetadata(helper.getLevel().registryAccess());
                 for (int slot : order) for (double outside : new double[]{-.25, 4.25}) {
                     double x = slot % 2 == 0 ? 12.0 / 16 : 4.0 / 16, bottom = 11 - (slot / 2) * 5;
                     SimpleRadioRepeaters.CHANNEL_BANK.use(bank.getBlockState(), level, pos, player,
                             net.minecraft.world.InteractionHand.MAIN_HAND, bankFrontHit(pos, facing, x, (bottom + outside) / 16));
-                    check(before.equals(bank.saveWithoutMetadata()), "Clicks beyond the expanded band must not eject a neighbouring row");
+                    check(before.equals(bank.saveWithoutMetadata(helper.getLevel().registryAccess())), "Clicks beyond the expanded band must not eject a neighbouring row");
                 }
                 for (int slot : order) {
                     double x = slot % 2 == 0 ? 12.0 / 16 : 4.0 / 16, bottom = 11 - (slot / 2) * 5;
@@ -571,7 +573,7 @@ public class RepeaterGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void six_card_interactions_target_the_visible_card_in_every_direction(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var player = helper.makeMockPlayer(); player.getAbilities().instabuild = false;
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.getAbilities().instabuild = false;
         for (Direction facing : Direction.Plane.HORIZONTAL) {
             level.setBlock(pos, SimpleRadioRepeaters.CHANNEL_BANK.defaultBlockState().setValue(ChannelBankBlock.FACING, facing), 3);
             ChannelBankBlockEntity bank = (ChannelBankBlockEntity) level.getBlockEntity(pos); bank.clearContent();
@@ -582,7 +584,7 @@ public class RepeaterGameTests implements FabricGameTest {
                 var result = SimpleRadioRepeaters.CHANNEL_BANK.use(bank.getBlockState(), level, pos, player,
                         net.minecraft.world.InteractionHand.MAIN_HAND, hit);
                 check(result == net.minecraft.world.InteractionResult.CONSUME && held.getCount() == 1
-                                && bank.getItem(slot).getCount() == 1 && ItemStack.isSameItemSameTags(bank.getItem(slot), held),
+                                && bank.getItem(slot).getCount() == 1 && ItemStack.isSameItemSameComponents(bank.getItem(slot), held),
                         "A front-slot click must insert one matching card into that slot in every facing");
                 check(bank.getItem(0).isEmpty() == (slot != 0), "Targeted insertion must leave earlier empty slots alone");
             }
@@ -605,7 +607,7 @@ public class RepeaterGameTests implements FabricGameTest {
                     "An occupied target must not replace its card or spill into another empty slot");
             check(SimpleRadioRepeaters.CHANNEL_BANK.use(bank.getBlockState(), level, pos, player,
                     net.minecraft.world.InteractionHand.MAIN_HAND, blankHit) == net.minecraft.world.InteractionResult.CONSUME
-                    && extra.isEmpty() && ItemStack.isSameItemSameTags(bank.getItem(4), tunedCard(120)),
+                    && extra.isEmpty() && ItemStack.isSameItemSameComponents(bank.getItem(4), tunedCard(120)),
                     "A front click outside the slots must fill the first available slot");
 
             bank.removeItem(2, 1); bank.removeItem(5, 1);
@@ -614,7 +616,7 @@ public class RepeaterGameTests implements FabricGameTest {
             SimpleRadioRepeaters.CHANNEL_BANK.use(bank.getBlockState(), level, pos, player,
                     net.minecraft.world.InteractionHand.MAIN_HAND, bankFrontHit(pos, facing, 4.0 / 16, 3.0 / 16));
             check(creative.getCount() == 1 && bank.getItem(2).isEmpty()
-                            && ItemStack.isSameItemSameTags(bank.getItem(5), creative),
+                            && ItemStack.isSameItemSameComponents(bank.getItem(5), creative),
                     "Creative insertion must target the clicked slot without consuming the held card");
             player.getAbilities().instabuild = false;
         }
@@ -634,17 +636,17 @@ public class RepeaterGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void card_bank_front_background_and_other_faces_leave_inventory_unchanged(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var player = helper.makeMockPlayer(); player.getAbilities().instabuild = false;
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.getAbilities().instabuild = false;
         for (Direction facing : Direction.Plane.HORIZONTAL) {
             level.setBlock(pos, SimpleRadioRepeaters.CHANNEL_BANK.defaultBlockState().setValue(ChannelBankBlock.FACING, facing), 3);
             ChannelBankBlockEntity bank = (ChannelBankBlockEntity) level.getBlockEntity(pos); bank.clearContent();
             for (int slot = 0; slot < 5; slot++) bank.setItem(slot, tunedCard(130 + slot));
-            CompoundTag before = bank.saveWithoutMetadata();
+            CompoundTag before = bank.saveWithoutMetadata(helper.getLevel().registryAccess());
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             for (var hit : List.of(bankFrontHit(pos, facing, .5, .5), bankFrontHit(pos, facing, 4.0 / 16, 3.0 / 16))) {
                 check(SimpleRadioRepeaters.CHANNEL_BANK.use(bank.getBlockState(), level, pos, player,
                         net.minecraft.world.InteractionHand.MAIN_HAND, hit) == net.minecraft.world.InteractionResult.PASS
-                        && before.equals(bank.saveWithoutMetadata()), "Empty-hand background and empty-slot clicks must do nothing");
+                        && before.equals(bank.saveWithoutMetadata(helper.getLevel().registryAccess())), "Empty-hand background and empty-slot clicks must do nothing");
             }
             var bounds = bank.getBlockState().getShape(level, pos).bounds();
             for (Direction side : Direction.values()) {
@@ -658,7 +660,7 @@ public class RepeaterGameTests implements FabricGameTest {
                     player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
                     check(SimpleRadioRepeaters.CHANNEL_BANK.use(bank.getBlockState(), level, pos, player,
                             net.minecraft.world.InteractionHand.MAIN_HAND, hit) == net.minecraft.world.InteractionResult.PASS
-                            && before.equals(bank.saveWithoutMetadata()) && (held.isEmpty() || held.getCount() == 1),
+                            && before.equals(bank.saveWithoutMetadata(helper.getLevel().registryAccess())) && (held.isEmpty() || held.getCount() == 1),
                             "Non-front faces must leave both the Bank and the player's held item unchanged");
                 }
             }
@@ -726,7 +728,7 @@ public class RepeaterGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
     public void bank_placement_requires_a_relay_below_and_copies_its_facing(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        var player = helper.makeMockPlayer(); var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         for (Direction facing : Direction.Plane.HORIZONTAL) {
             level.setBlock(pos, SimpleRadioRepeaters.RELAY.defaultBlockState().setValue(RelayBlock.FACING, facing), 3);
             for (Direction face : Direction.values()) {
@@ -761,7 +763,7 @@ public class RepeaterGameTests implements FabricGameTest {
             level.setBlock(copyCore, Blocks.IRON_BLOCK.defaultBlockState(), 3);
             level.setBlock(copyCore.above(), SimpleRadioBlocks.ANTENNA.defaultBlockState(), 3);
             level.setBlock(copyPos, original.getBlockState(), 3);
-            RelayBlockEntity copy = (RelayBlockEntity) level.getBlockEntity(copyPos); copy.load(original.saveWithoutMetadata());
+            RelayBlockEntity copy = (RelayBlockEntity) level.getBlockEntity(copyPos); copy.loadWithComponents(original.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
             check(copy.cardBank() == null && copy.channels().isEmpty() && copy.findAssignedBank() == null,
                     "Copied NBT must immediately discard the distant binding and cached channels");
             level.setBlock(copyPos.above(), SimpleRadioRepeaters.CHANNEL_BANK.defaultBlockState(), 3);
@@ -808,7 +810,7 @@ public class RepeaterGameTests implements FabricGameTest {
         manager.updateSnapshot(cleared);
         level.setBlock(oldBank, SimpleRadioRepeaters.CHANNEL_BANK.defaultBlockState(), 3);
         ChannelBankBlockEntity bank = (ChannelBankBlockEntity) level.getBlockEntity(oldBank);
-        CompoundTag bankTag = bank.saveWithoutMetadata(); bankTag.putUUID("CardBankId", bankId); bankTag.putLong("RelayPosition", relay.asLong()); bank.load(bankTag);
+        CompoundTag bankTag = bank.saveWithoutMetadata(helper.getLevel().registryAccess()); bankTag.putUUID("CardBankId", bankId); bankTag.putLong("RelayPosition", relay.asLong()); bank.loadWithComponents(bankTag, helper.getLevel().registryAccess());
         bank.setItem(0, tunedCard(192)); manager.controllerChanged(level, bank);
         check(!manager.isEligible(id) && manager.snapshot(id).cardBank() == null && bank.primaryRelayPosition() == null
                         && !level.hasChunkAt(relay), "Loading or editing the old Bank must not revive a distant binding or its owner hint");
@@ -843,7 +845,7 @@ public class RepeaterGameTests implements FabricGameTest {
     public void relay_direct_catalyst_clicks_have_no_inventory(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         level.setBlock(pos, SimpleRadioRepeaters.RELAY.defaultBlockState(), 3);
-        RelayBlockEntity relay = (RelayBlockEntity) level.getBlockEntity(pos); var player = helper.makeMockPlayer();
+        RelayBlockEntity relay = (RelayBlockEntity) level.getBlockEntity(pos); var player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.getAbilities().instabuild = false;
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false);
@@ -859,7 +861,7 @@ public class RepeaterGameTests implements FabricGameTest {
         var socket = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(pos.getX()+.25,pos.getY()+.25,pos.getZ()),Direction.NORTH,pos,false);
         SimpleRadioRepeaters.RELAY.use(relay.getBlockState(), level, pos, player, hand, socket);
         check(!relay.hasCatalyst() && player.getInventory().contains(new ItemStack(Items.GILDED_BLACKSTONE)), "An empty-hand catalyst-socket click must return the catalyst");
-        check(!relay.saveWithoutMetadata().contains("Items") && !((Object) relay instanceof net.minecraft.world.Container),
+        check(!relay.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("Items") && !((Object) relay instanceof net.minecraft.world.Container),
                 "Catalyst interaction must not require a Relay inventory"); helper.succeed();
     }
 
@@ -871,19 +873,19 @@ public class RepeaterGameTests implements FabricGameTest {
         RelayBlockEntity relay = configuredRelay(level, core, 126);
         helper.runAfterDelay(40, () -> {
             TowerManager manager = TowerManager.get(level.getServer()); ChannelBankBlockEntity bank = relay.findAssignedBank();
-            CompoundTag oldRelay = relay.saveWithoutMetadata();
+            CompoundTag oldRelay = relay.saveWithoutMetadata(helper.getLevel().registryAccess());
             level.getChunkAt(relay.getBlockPos()).removeBlockEntity(relay.getBlockPos());
             bank.removeItem(0, 1);
             check(!manager.isEligible(relay.relayId()) && manager.snapshot(relay.relayId()).channels().isEmpty(),
                     "Editing a loaded Bank must immediately update its unloaded Relay's saved channels");
-            CompoundTag emptyBank = bank.saveWithoutMetadata();
+            CompoundTag emptyBank = bank.saveWithoutMetadata(helper.getLevel().registryAccess());
             level.getChunkAt(bank.getBlockPos()).removeBlockEntity(bank.getBlockPos());
-            RelayBlockEntity restored = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); restored.load(oldRelay); level.setBlockEntity(restored);
+            RelayBlockEntity restored = new RelayBlockEntity(relay.getBlockPos(), relay.getBlockState()); restored.loadWithComponents(oldRelay, helper.getLevel().registryAccess()); level.setBlockEntity(restored);
             helper.runAfterDelay(5, () -> {
                 check(restored.channels().isEmpty() && !manager.isEligible(restored.relayId()),
                         "Old Relay NBT must not restore removed cards while the Bank's entity is still loading");
                 ChannelBankBlockEntity restoredBank = new ChannelBankBlockEntity(bank.getBlockPos(), bank.getBlockState());
-                restoredBank.load(emptyBank); level.setBlockEntity(restoredBank);
+                restoredBank.loadWithComponents(emptyBank, helper.getLevel().registryAccess()); level.setBlockEntity(restoredBank);
                 helper.runAfterDelay(5, () -> {
                     check(restored.channels().isEmpty() && !manager.isEligible(restored.relayId()), "Restoring the empty Bank must keep the channel inactive");
                     level.setBlock(relay.getBlockPos(), Blocks.AIR.defaultBlockState(), 3); helper.succeed();

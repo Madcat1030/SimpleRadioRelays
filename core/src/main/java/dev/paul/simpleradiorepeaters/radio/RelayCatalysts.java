@@ -12,7 +12,7 @@ import java.util.List;
 
 /** The native server registry owns accepted items and efficiencies; saved towers retain item identity. */
 public final class RelayCatalysts {
-    public static final ResourceLocation GILDED = new ResourceLocation("minecraft", "gilded_blackstone");
+    public static final ResourceLocation GILDED = ResourceLocation.fromNamespaceAndPath("minecraft", "gilded_blackstone");
     private static final ClientSessionCatalog<ResourceLocation> CLIENT = new ClientSessionCatalog<>();
     private RelayCatalysts() {}
     @Nullable public static ResourceLocation item(ItemStack stack) { return stack.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(stack.getItem()); }

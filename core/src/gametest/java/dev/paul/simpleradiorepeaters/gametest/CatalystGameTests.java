@@ -1,11 +1,13 @@
 package dev.paul.simpleradiorepeaters.gametest;
 
+import net.minecraft.world.level.GameType;
 import com.codinglitch.simpleradio.ServerSimpleRadioApi;
 import com.codinglitch.simpleradio.central.*;
 import com.codinglitch.simpleradio.core.registry.*;
 import com.codinglitch.simpleradio.radio.*;
 import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import dev.paul.simpleradiorepeaters.block.*;
+import dev.paul.simpleradiorepeaters.item.CardState;
 import dev.paul.simpleradiorepeaters.network.*;
 import dev.paul.simpleradiorepeaters.radio.*;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -13,6 +15,7 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -28,6 +31,35 @@ public class CatalystGameTests implements FabricGameTest {
         var frequencies = ServerSimpleRadioApi.getInstance().frequencies();
         return frequencies.getOrCreate(frequencies.incrementFrequency(frequencies.defaultFrequency(), offset), Frequency.Modulation.AMPLITUDE);
     }
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+    public void preComponentsCardsAndCatalystsSurviveLevelUpgrade(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        var expected = ChannelKey.from(channel(309));
+
+        var oldCard = new CompoundTag();
+        oldCard.putString("id", "simpleradio_repeaters:frequency_card");
+        oldCard.putByte("Count", (byte) 1);
+        oldCard.putByte("Slot", (byte) 2);
+        oldCard.put("tag", expected.save());
+        var inventory = new ListTag();
+        inventory.add(oldCard);
+        var oldBank = new CompoundTag();
+        oldBank.put("Items", inventory);
+        var bank = new ChannelBankBlockEntity(BlockPos.ZERO, SimpleRadioRepeaters.CHANNEL_BANK.defaultBlockState());
+        bank.loadWithComponents(oldBank, registries);
+        check(expected.equals(CardState.of(bank.getItem(2)).channel()), "The 1.20.1 card must retain its channel and slot");
+
+        var oldCatalyst = new CompoundTag();
+        oldCatalyst.putString("id", "minecraft:amethyst_block");
+        oldCatalyst.putByte("Count", (byte) 1);
+        var oldRelay = new CompoundTag();
+        oldRelay.put("Catalyst", oldCatalyst);
+        var relay = new RelayBlockEntity(BlockPos.ZERO, SimpleRadioRepeaters.RELAY.defaultBlockState());
+        relay.loadWithComponents(oldRelay, registries);
+        check(relay.catalyst().is(Items.AMETHYST_BLOCK), "The 1.20.1 catalyst must remain installed");
+        helper.succeed();
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 80)
     public void amethyst_socket_insertion_persistence_and_catalyst_swap(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); BlockPos core = helper.absolutePos(new BlockPos(2, 2, 2)), pos = core.north();
@@ -39,12 +71,12 @@ public class CatalystGameTests implements FabricGameTest {
         ChannelBankBlockEntity bank = (ChannelBankBlockEntity) level.getBlockEntity(pos.above());
         ItemStack card = new ItemStack(SimpleRadioRepeaters.CARD); Frequency frequency = channel(310);
         SimpleRadioRepeaters.CARD.setFrequency(card, frequency.getFrequency(), frequency.getModulation()); bank.setItem(0, card);
-        var player = helper.makeMockPlayer(); player.getAbilities().instabuild = false;
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.getAbilities().instabuild = false;
         ItemStack held = new ItemStack(Items.AMETHYST_BLOCK, 2); player.setItemInHand(InteractionHand.MAIN_HAND, held);
         SimpleRadioRepeaters.RELAY.use(relay.getBlockState(), level, pos, player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(pos.getCenter(), Direction.NORTH, pos, false));
         check(held.getCount() == 1 && relay.catalyst().is(Items.AMETHYST_BLOCK) && relay.hasCatalyst(), "Native amethyst blocks must insert exactly one into the Relay socket");
-        RelayBlockEntity copy = new RelayBlockEntity(pos, relay.getBlockState()); copy.load(relay.getUpdateTag());
+        RelayBlockEntity copy = new RelayBlockEntity(pos, relay.getBlockState()); copy.loadWithComponents(relay.getUpdateTag(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
         check(copy.catalyst().is(Items.AMETHYST_BLOCK) && !relay.installCatalyst(new ItemStack(Items.DIRT), false), "Installed catalyst must survive client/save tags and reject unrelated items");
         helper.runAfterDelay(35, () -> {
             TowerManager manager = TowerManager.get(level.getServer()); TowerRecord saved = manager.snapshot(relay.relayId());
@@ -66,7 +98,7 @@ public class CatalystGameTests implements FabricGameTest {
         BlockPos pos = helper.absolutePos(new BlockPos(40000, 80, 40000)); Frequency frequency = channel(312); ChannelKey key = ChannelKey.from(frequency);
         check(!level.hasChunkAt(pos), "Virtual tower fixture must remain unloaded");
         var at = pos.getCenter(); WorldlyPosition location = new WorldlyPosition((float) at.x, (float) at.y, (float) at.z, level);
-        var player = helper.makeMockPlayer(); player.setPos(at.add(1, 0, 0));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.setPos(at.add(1, 0, 0));
         RadioTransmitter transmitter = new RadioTransmitter(frequency, location).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
         RadioReceiver receiver = new RadioReceiver(frequency, player).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
         receiver.identifier = 26000; Capture capture = new Capture(receiver.getLocation()); capture.identifier = 26001; receiver.addRouter(capture);
@@ -143,7 +175,7 @@ public class CatalystGameTests implements FabricGameTest {
         }
         TestCatalysts.boosted();
         for (ResourceLocation item : Arrays.asList(null, BuiltInRegistries.ITEM.getKey(Items.DIRT),
-                new ResourceLocation("missing", "catalyst"), BuiltInRegistries.ITEM.getKey(Items.SLIME_BALL),
+                ResourceLocation.fromNamespaceAndPath("missing", "catalyst"), BuiltInRegistries.ITEM.getKey(Items.SLIME_BALL),
                 BuiltInRegistries.ITEM.getKey(Items.CLAY_BALL), BuiltInRegistries.ITEM.getKey(Items.RABBIT_HIDE),
                 BuiltInRegistries.ITEM.getKey(Items.PRISMARINE_SHARD))) {
             TowerRecord tower = new TowerRecord(UUID.randomUUID(), level.dimension().location().toString(), pos,
@@ -194,8 +226,8 @@ public class CatalystGameTests implements FabricGameTest {
                     "The eligible tower must retain the native receiver base gain as well as its antenna gain");
             check(relay.removeCatalyst().is(Items.GILDED_BLACKSTONE) && !manager.isEligible(relay.relayId()),
                     "Extracting the catalyst must immediately stop an otherwise valid minimum tower");
-            CompoundTag invalid = relay.getUpdateTag(); invalid.put("Catalyst", new ItemStack(Items.DIRT).save(new CompoundTag()));
-            relay.load(invalid); manager.settingsChanged(relay); relay.refresh(manager);
+            CompoundTag invalid = relay.getUpdateTag(helper.getLevel().registryAccess()); invalid.put("Catalyst", new ItemStack(Items.DIRT).save(helper.getLevel().registryAccess()));
+            relay.loadWithComponents(invalid, helper.getLevel().registryAccess()); manager.settingsChanged(relay); relay.refresh(manager);
             check(!manager.isEligible(relay.relayId()) && relay.displayStatus() == 2 && relay.removeCatalyst().is(Items.DIRT),
                     "Invalid catalyst NBT must show NO CAT, remain offline and still allow the installed item to be recovered");
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3); helper.succeed();
@@ -207,7 +239,7 @@ public class CatalystGameTests implements FabricGameTest {
         BlockPos first = helper.absolutePos(new BlockPos(60000, 80, 60000));
         Frequency frequency = channel(316); ChannelKey key = ChannelKey.from(frequency);
         WorldlyPosition location = WorldlyPosition.of(first, level);
-        var player = helper.makeMockPlayer(); player.setPos(first.offset(5000, 0, 0).getCenter().add(1, 0, 0));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.setPos(first.offset(5000, 0, 0).getCenter().add(1, 0, 0));
         RadioTransmitter transmitter = new RadioTransmitter(frequency, location).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
         RadioReceiver receiver = new RadioReceiver(frequency, player).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
         receiver.identifier = 26100; Capture capture = new Capture(receiver.getLocation()); capture.identifier = 26101; receiver.addRouter(capture);
@@ -249,7 +281,7 @@ public class CatalystGameTests implements FabricGameTest {
     public void custom_routing_predicate_can_select_a_weaker_higher_count_copy(GameTestHelper helper) {
         ServerLevel level = helper.getLevel(); TowerManager manager = TowerManager.get(level.getServer());
         BlockPos first = helper.absolutePos(new BlockPos(70000, 80, 70000)); Frequency frequency = channel(318); ChannelKey key = ChannelKey.from(frequency);
-        WorldlyPosition location = WorldlyPosition.of(first, level); var player = helper.makeMockPlayer(); player.setPos(first.getCenter().add(1, 0, 0));
+        WorldlyPosition location = WorldlyPosition.of(first, level); var player = helper.makeMockPlayer(GameType.SURVIVAL); player.setPos(first.getCenter().add(1, 0, 0));
         RadioTransmitter transmitter = new RadioTransmitter(frequency, location).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
         transmitter.routeCriteria = (source, target) -> {
             if (((RelaySourceState) source).repeaters$getRelayCount() != 3) return false;

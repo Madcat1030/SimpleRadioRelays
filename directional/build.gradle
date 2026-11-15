@@ -5,7 +5,7 @@ if (project.hasProperty('withFoci')) evaluationDependsOn(':foci')
 
 version = rootProject.directional_version
 group = project.maven_group
-base { archivesName = 'simple-radio-directional-antenna-fabric-1.20.1' }
+base { archivesName = 'simple-radio-directional-antenna-fabric-1.21.1' }
 
 repositories {
     maven { url = 'https://api.modrinth.com/maven' }
@@ -13,13 +13,13 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    minecraft 'com.mojang:minecraft:1.20.1'
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
     mappings loom.officialMojangMappings()
-    modImplementation 'net.fabricmc:fabric-loader:0.19.3'
-    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.5+1.20.1'
-    modImplementation 'maven.modrinth:simple-radio:f9TIjf7X'
-    modImplementation 'maven.modrinth:lexiconfig:NfIErT11'
-    modImplementation 'maven.modrinth:simple-voice-chat:fabric-1.20.1-2.6.18'
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+    modImplementation "maven.modrinth:simple-radio:${rootProject.simple_radio_version_id}"
+    modImplementation "maven.modrinth:lexiconfig:${rootProject.lexiconfig_version_id}"
+    modImplementation "maven.modrinth:simple-voice-chat:${rootProject.voicechat_version}"
     compileOnly 'io.github.llamalad7:mixinextras-fabric:0.5.4'
     annotationProcessor 'io.github.llamalad7:mixinextras-fabric:0.5.4'
     // Optional integration is compiled against the API, never bundled or required at runtime.
@@ -94,8 +94,8 @@ processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand 'version': project.version }
 }
-tasks.withType(JavaCompile).configureEach { options.release = 17; options.encoding = 'UTF-8' }
-java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17; withSourcesJar() }
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
+java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21; withSourcesJar() }
 tasks.named('sourcesJar') { dependsOn tasks.named('generateDishModels') }
 test { useJUnitPlatform() }
 jar { from(rootProject.file('LICENSE')) { rename { "${it}_${project.base.archivesName.get()}" } } }

@@ -159,7 +159,7 @@ public class TerrainGameTests implements FabricGameTest {
                 check(counter("pending_device_checks") == 1, "More than 16 blocks must queue a new check");
                 helper.runAfterDelay(30, () -> {
                     try {
-                        var data = world.getDataStorage().computeIfAbsent(TerrainProfiles::load, TerrainProfiles::new, TerrainProfiles.NAME);
+                        var data = world.getDataStorage().computeIfAbsent(TerrainProfiles.TYPE, TerrainProfiles.NAME);
                         var initial = TerrainProfiles.Key.between(net.minecraft.util.Mth.floor(a.x), net.minecraft.util.Mth.floor(a.z),
                                 net.minecraft.util.Mth.floor(a.x + 600), net.minecraft.util.Mth.floor(a.z), 64, 1024);
                         var moved = TerrainProfiles.Key.between(net.minecraft.util.Mth.floor(a.x), net.minecraft.util.Mth.floor(a.z),
@@ -194,7 +194,7 @@ public class TerrainGameTests implements FabricGameTest {
                     double loss = TerrainManager.relayLoss(leg, a, b);
                     check(loss == 0, "High masts must clear the flat world's surface");
                     long columns = counter("sampled_columns");
-                    var data = world.getDataStorage().computeIfAbsent(TerrainProfiles::load, TerrainProfiles::new, TerrainProfiles.NAME);
+                    var data = world.getDataStorage().computeIfAbsent(TerrainProfiles.TYPE, TerrainProfiles.NAME);
                     var restored = TerrainProfiles.load(data.save(new CompoundTag())); restored.initialize(world.getSeed());
                     var key = TerrainProfiles.Key.between(a.antennaTip().getX(), a.antennaTip().getZ(), b.antennaTip().getX(), b.antennaTip().getZ(), 64, 1024);
                     check(Arrays.equals(data.get(key), restored.get(key)), "Relay terrain samples must survive a saved-data roundtrip");
@@ -468,7 +468,7 @@ public class TerrainGameTests implements FabricGameTest {
         var a = tower(world, new BlockPos(2_300_000, 64, -2_300_000), new BlockPos(2_300_000, 100, -2_300_000), UUID.randomUUID(), 32);
         var b = tower(world, a.antennaBase().east(800), a.antennaTip().east(800), UUID.randomUUID(), 32);
         manager.updateSnapshot(a); manager.updateSnapshot(b);
-        var data = world.getDataStorage().computeIfAbsent(TerrainProfiles::load, TerrainProfiles::new, TerrainProfiles.NAME);
+        var data = world.getDataStorage().computeIfAbsent(TerrainProfiles.TYPE, TerrainProfiles.NAME);
         var key = TerrainProfiles.Key.between(a.antennaTip().getX(), a.antennaTip().getZ(), b.antennaTip().getX(), b.antennaTip().getZ(), 64, 1024);
         int[] heights = {64, 64}; data.put(key, heights);
         var reload = world.getServer().reloadResources(world.getServer().getPackRepository().getSelectedIds());
@@ -486,9 +486,11 @@ public class TerrainGameTests implements FabricGameTest {
         String previous = java.nio.file.Files.readString(path); var live = RepeatersConfig.INSTANCE;
         try {
             java.nio.file.Files.writeString(path, "{invalid");
-            int result = helper.getLevel().getServer().getCommands().performPrefixedCommand(
-                    helper.getLevel().getServer().createCommandSourceStack(), "radiorepeaters terrain reload");
-            check(result == 0 && RepeatersConfig.INSTANCE == live && java.nio.file.Files.readString(path).equals("{invalid"),
+            var result = new java.util.concurrent.atomic.AtomicInteger(-1);
+            var server = helper.getLevel().getServer();
+            var source = server.createCommandSourceStack().withCallback((success, value) -> result.set(value));
+            server.getCommands().performPrefixedCommand(source, "radiorepeaters terrain reload");
+            check(result.get() == 0 && RepeatersConfig.INSTANCE == live && java.nio.file.Files.readString(path).equals("{invalid"),
                     "A broken config must return command failure, retain live settings and leave the invalid file available for correction");
         } finally { java.nio.file.Files.writeString(path, previous); }
         helper.succeed();

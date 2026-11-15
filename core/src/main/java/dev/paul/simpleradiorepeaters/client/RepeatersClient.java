@@ -2,9 +2,7 @@ package dev.paul.simpleradiorepeaters.client;
 import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import dev.paul.simpleradiorepeaters.radio.RelayCatalysts;
 import net.fabricmc.fabric.api.client.networking.v1.*;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.minecraft.resources.ResourceLocation;
-import java.util.*;
+import dev.paul.simpleradiorepeaters.network.CatalystPackets;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
@@ -20,16 +18,18 @@ public final class RepeatersClient implements ClientModInitializer {
             context.addModels(TransponderRenderer.CARDS);
             context.addModels(RelayMonitorRenderer.CARD);
         });
-        ClientPlayNetworking.registerGlobalReceiver(SimpleRadioRepeaters.CATALYST_CATALOG, (client, handler, packet, sender) -> {
-            int count = packet.readVarInt(); List<ResourceLocation> items = new ArrayList<>();
-            for (int i = 0; i < count; i++) items.add(packet.readResourceLocation());
-            client.execute(() -> {
-                if (client.getConnection() == handler) RelayCatalysts.updateClient(handler, items);
-            });
+        ClientPlayNetworking.registerGlobalReceiver(CatalystPackets.Catalog.TYPE, (packet, context) -> {
+            var handler = context.player().connection;
+            if (context.client().getConnection() == handler) {
+                RelayCatalysts.updateClient(handler, packet.items());
+            }
         });
         ClientPlayConnectionEvents.INIT.register((handler, client) -> RelayCatalysts.beginClient(handler));
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-                sender.sendPacket(SimpleRadioRepeaters.CATALYST_REQUEST, PacketByteBufs.empty()));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (ClientPlayNetworking.canSend(CatalystPackets.Request.TYPE)) {
+                ClientPlayNetworking.send(CatalystPackets.Request.INSTANCE);
+            }
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> RelayCatalysts.endClient(handler));
     }
 }

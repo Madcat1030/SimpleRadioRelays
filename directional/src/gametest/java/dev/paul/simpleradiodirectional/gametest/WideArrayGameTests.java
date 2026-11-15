@@ -1,5 +1,6 @@
 package dev.paul.simpleradiodirectional.gametest;
 
+import net.minecraft.world.level.GameType;
 import com.codinglitch.simpleradio.ServerSimpleRadioApi;
 import com.codinglitch.simpleradio.central.*;
 import com.codinglitch.simpleradio.core.registry.*;
@@ -37,7 +38,7 @@ public final class WideArrayGameTests implements FabricGameTest {
         for (int part = 0; part < 9; part++) if (part != 4)
             check(level.getBlockState(DishGeometry.cell(center, Direction.NORTH, part)).is(DirectionalAntenna.ARRAY_PART),
                     "Wide arrays must reserve their own parts and loot identity");
-        var player = helper.makeMockPlayer(); BlockPos edge = DishGeometry.cell(center, Direction.NORTH, 0);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); BlockPos edge = DishGeometry.cell(center, Direction.NORTH, 0);
         var state = level.getBlockState(edge);
         DirectionalAntenna.ARRAY_PART.use(state, level, edge, player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(edge.getCenter(), Direction.NORTH, edge, false));

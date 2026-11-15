@@ -1,5 +1,6 @@
 package dev.paul.simpleradiorepeaters.block;
 
+import com.mojang.serialization.MapCodec;
 import dev.paul.simpleradiorepeaters.SimpleRadioRepeaters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.*;
@@ -10,6 +11,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 
 public final class TransponderBlock extends ChannelBankBlock {
+    private static final MapCodec<TransponderBlock> CODEC = simpleCodec(TransponderBlock::new);
+
+    @Override protected MapCodec<? extends TransponderBlock> codec() { return CODEC; }
+
     public TransponderBlock(Properties properties) { super(properties); }
     @Override protected String tooltip() { return "tooltip.simpleradio_repeaters.transponder"; }
     public static double slotX(int slot) { return slot == 0 ? 10 : 1; }

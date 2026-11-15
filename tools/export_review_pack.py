@@ -71,10 +71,10 @@ def export(destination):
             data.update(module=module, source=chapter.relative_to(ROOT).as_posix(),
                         id=chapter.parts[-4] + ":" + chapter.name)
             chapters.append(data)
-        for recipe in resources.glob("data/*/recipes/*.json"):
+        for recipe in resources.glob("data/*/recipe/*.json"):
             data = json.loads(recipe.read_text())
-            assert data["result"]["item"] not in recipes, "Unexpected alternate recipe; export each variant explicitly"
-            recipes[data["result"]["item"]] = (recipe, data)
+            assert data["result"]["id"] not in recipes, "Unexpected alternate recipe; export each variant explicitly"
+            recipes[data["result"]["id"]] = (recipe, data)
         for source in sorted((ROOT / module / "src/main/java").rglob("*.java")):
             text = source.read_text()
             # Keep every Java literal, including fragments, so assembled UI text is traceable.
@@ -95,7 +95,7 @@ def export(destination):
             if not source.is_file():
                 continue
             relative = source.relative_to(resources)
-            if relative.parts[0] in ("assets", "resourcepacks") or "/recipes/" in source.as_posix() or source.name == "fabric.mod.json":
+            if relative.parts[0] in ("assets", "resourcepacks") or "/recipe/" in source.as_posix() or source.name == "fabric.mod.json":
                 target = destination / "editable" / module / "resources" / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)

@@ -1,27 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "redstone",
   "pattern": [
-    " I ",
-    "CRC",
-    " W "
+    "ICI",
+    "GRG",
+    "IWI"
   ],
   "key": {
     "I": {
-      "item": "minecraft:copper_ingot"
+      "item": "minecraft:iron_ingot"
     },
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
-    },
     "W": {
       "item": "simpleradio:copper_wire"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {
-    "item": "simpleradio_repeaters:copper_amplifier",
+    "id": "simpleradio_repeaters:channel_bank",
     "count": 1
   }
 }

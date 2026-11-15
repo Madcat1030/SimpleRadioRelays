@@ -2,26 +2,26 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " P ",
-    "ECE",
+    " I ",
+    "CRC",
     " W "
   ],
   "key": {
-    "P": {
-      "item": "minecraft:ender_pearl"
-    },
-    "E": {
-      "item": "minecraft:end_stone"
+    "I": {
+      "item": "minecraft:copper_ingot"
     },
     "C": {
-      "item": "minecraft:chorus_fruit"
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     },
     "W": {
       "item": "simpleradio:copper_wire"
     }
   },
   "result": {
-    "item": "simpleradio_repeaters:end_focus",
+    "id": "simpleradio_repeaters:copper_amplifier",
     "count": 1
   }
 }

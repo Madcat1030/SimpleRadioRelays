@@ -15,7 +15,7 @@ public abstract class ParityTestFilter {
     @Inject(method="getAllTestFunctions",at=@At("RETURN"),cancellable=true,remap=false)
     private static void parityChecks(CallbackInfoReturnable<Collection<TestFunction>> result) {
         result.setReturnValue(result.getReturnValue().stream().filter(test -> {
-            String name=test.getTestName(); return CLASSES.contains(name.substring(0, name.indexOf('.')));
+            String name=test.testName(); return CLASSES.contains(name.substring(0, name.indexOf('.')));
         }).toList());
     }
 }

@@ -1,5 +1,6 @@
 package dev.paul.simpleradiorepeaters.gametest;
 
+import net.minecraft.world.level.GameType;
 import com.codinglitch.simpleradio.ServerSimpleRadioApi;
 import com.codinglitch.simpleradio.central.*;
 import com.codinglitch.simpleradio.core.registry.*;
@@ -329,19 +330,19 @@ public class TransponderRoutingGameTests implements FabricGameTest {
         ServerLevel level = helper.getLevel(); BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
         var state = SimpleRadioRepeaters.TRANSPONDER.defaultBlockState().setValue(ChannelBankBlock.FACING, net.minecraft.core.Direction.NORTH);
         level.setBlock(pos, state, 3); var module = (TransponderBlockEntity) level.getBlockEntity(pos);
-        var player = helper.makeMockPlayer(); player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         var hit = new net.minecraft.world.phys.BlockHitResult(pos.getCenter().add(0, 0, -.5), net.minecraft.core.Direction.NORTH, pos, false);
         try {
             check(module.mode() == TransponderChannels.Mode.SIMPLEX, "New modules must start in Simplex");
             for (var expected : List.of(TransponderChannels.Mode.DUPLEX, TransponderChannels.Mode.MULTICAST, TransponderChannels.Mode.SIMPLEX)) {
                 SimpleRadioRepeaters.TRANSPONDER.use(state, level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
                 check(module.mode() == expected, "Front panel must cycle Simplex, Duplex, Multicast, Simplex");
-                var restored = new TransponderBlockEntity(pos, state); restored.load(module.saveWithoutMetadata());
+                var restored = new TransponderBlockEntity(pos, state); restored.loadWithComponents(module.saveWithoutMetadata(helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
                 check(restored.mode() == expected, "Module save and client update data must preserve every mode");
             }
-            var legacy = module.saveWithoutMetadata(); legacy.remove("Mode"); legacy.putBoolean("Duplex", true);
-            module.load(legacy); check(module.mode() == TransponderChannels.Mode.DUPLEX, "Existing Duplex modules must stay Duplex");
-            legacy.putBoolean("Duplex", false); module.load(legacy);
+            var legacy = module.saveWithoutMetadata(helper.getLevel().registryAccess()); legacy.remove("Mode"); legacy.putBoolean("Duplex", true);
+            module.loadWithComponents(legacy, helper.getLevel().registryAccess()); check(module.mode() == TransponderChannels.Mode.DUPLEX, "Existing Duplex modules must stay Duplex");
+            legacy.putBoolean("Duplex", false); module.loadWithComponents(legacy, helper.getLevel().registryAccess());
             check(module.mode() == TransponderChannels.Mode.SIMPLEX, "Existing Simplex modules must stay Simplex");
         } finally { level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3); }
         helper.succeed();

@@ -4,6 +4,7 @@ import com.codinglitch.simpleradio.core.registry.blocks.ReceiverBlockEntity;
 import com.codinglitch.simpleradio.radio.RadioReceiver;
 import com.codinglitch.simpleradio.radio.RadioRouter;
 import com.codinglitch.simpleradio.core.registry.entities.Wire;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.entity.Entity;
 
 import dev.paul.simpleradiodirectional.block.ParabolicReceiverBlock;
@@ -59,7 +60,7 @@ public final class DishManager {
                 server.overworld()
                         .getDataStorage()
                         .computeIfAbsent(
-                                DishSavedData::load, DishSavedData::new, DishSavedData.NAME);
+                                DishSavedData.TYPE, DishSavedData.NAME);
         publish();
     }
 
@@ -242,7 +243,13 @@ public final class DishManager {
         if (manager == null || manager.server != level.getServer() || !(entity instanceof Wire wire)) return;
         manager.pendingWires.remove(wire);
         var reason = wire.getRemovalReason();
-        if (reason != null && reason.shouldDestroy()) manager.wireChanged(level, wire, true);
+        if (reason == null) return;
+        if (reason.shouldDestroy()) {
+            manager.wireChanged(level, wire, true);
+        } else if (!FabricLoader.getInstance().isModLoaded("simpleradio_repeaters")) {
+            // Release the unloaded wire's live references when running without Repeaters.
+            wire.cleanUp();
+        }
     }
 
     private static boolean usesEndpoint(BlockPos core, Set<Long> masts, List<BlockPos> endpoints) {

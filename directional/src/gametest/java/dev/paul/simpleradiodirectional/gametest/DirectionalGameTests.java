@@ -1,5 +1,6 @@
 package dev.paul.simpleradiodirectional.gametest;
 
+import net.minecraft.world.level.GameType;
 import com.codinglitch.simpleradio.ServerSimpleRadioApi;
 import com.codinglitch.simpleradio.central.*;
 import com.codinglitch.simpleradio.core.registry.*;
@@ -228,7 +229,7 @@ public final class DirectionalGameTests implements FabricGameTest {
         var tower=mast(helper,Direction.NORTH); dish(tower); var receiver=receiver(tower);
         var sideSender=sender(tower,receiver,75,2500);
         check(!sideSender.shouldRouteTo(packet(sideSender,1000),receiver),"Straight dish must not hear a distant sender to the side");
-        var player=helper.makeMockPlayer(); player.setShiftKeyDown(true);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL); player.setShiftKeyDown(true);
         var hit=new BlockHitResult(tower.center().getCenter(),Direction.NORTH,tower.center(),false);
         for(int i=0;i<3;i++) DirectionalAntenna.DISH.use(tower.level().getBlockState(tower.center()),tower.level(),tower.center(),player,InteractionHand.MAIN_HAND,hit);
         player.setShiftKeyDown(false);
@@ -247,7 +248,7 @@ public final class DirectionalGameTests implements FabricGameTest {
     }
     @GameTest(template=FabricGameTest.EMPTY_STRUCTURE)
     public void panel_clicks_aim_the_center_and_step_limits_do_not_publish_changes(GameTestHelper helper) {
-        var tower=mast(helper,Direction.NORTH); dish(tower); var player=helper.makeMockPlayer();
+        var tower=mast(helper,Direction.NORTH); dish(tower); var player=helper.makeMockPlayer(GameType.SURVIVAL);
         BlockPos panel=DishGeometry.cell(tower.center(),tower.facing(),0);
         var hit=new BlockHitResult(panel.getCenter(),Direction.NORTH,panel,false);
         var part=tower.level().getBlockState(panel);
@@ -340,7 +341,7 @@ public final class DirectionalGameTests implements FabricGameTest {
         DishManager.dirtyRelay(tower.level(), relay);
         DishManager.refreshRelay(tower.level(), relay, tower.core());
         check(cached == manager.network(tower.level(), channel), "Unchanged relay mast scan must reuse the graph");
-        var player=helper.makeMockPlayer();var hit=new BlockHitResult(tower.center().getCenter(),Direction.NORTH,tower.center(),false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);var hit=new BlockHitResult(tower.center().getCenter(),Direction.NORTH,tower.center(),false);
         for(int i=0;i<3;i++) DirectionalAntenna.DISH.use(tower.level().getBlockState(tower.center()),tower.level(),tower.center(),player,InteractionHand.MAIN_HAND,hit);
         check(stamp!=dev.paul.simpleradiorepeaters.radio.NativeRadioAdapter.configurationStamp(),"Aiming must immediately invalidate cached relay links");
         check(cached!=manager.network(tower.level(),channel),"Actual cached relay routes must rebuild immediately, without waiting for a periodic configuration check");

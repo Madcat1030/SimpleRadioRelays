@@ -27,9 +27,9 @@
   "depends": {
     "fabricloader": ">=0.19.0",
     "fabric-api": "*",
-    "minecraft": "1.20.1",
-    "java": ">=17",
-    "simpleradio": "1.20.1-4.5.7.9"
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "simpleradio": "1.21.1-4.5.7.9"
   },
   "suggests": {
     "simpleradio_repeaters": ">=0.5.7"

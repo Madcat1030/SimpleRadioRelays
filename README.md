@@ -10,7 +10,7 @@ Build radio infrastructure that carries conversations between distant settlement
 
 ## Install
 
-Use Fabric Minecraft **1.20.1**, Java **17+**, Fabric Loader **0.19.0+**, Fabric API, Simple Radio **1.20.1-4.5.7.9** and its dependencies (Lexiconfig and Simple Voice Chat). Install the same chosen addons on server and clients. Replace older copies of those JARs.
+Use Fabric Minecraft **1.21.1**, Java **21+**, Fabric Loader **0.19.0+**, Fabric API, Simple Radio **1.21.1-4.5.7.9** and its dependencies (Lexiconfig and Simple Voice Chat). Install the same chosen addons on server and clients. Replace older copies of those JARs.
 
 Directional works without either other addon. When combined, use Repeaters 0.5.7 or newer. Foci replaces Simple Radio's dimensional behavior, so only install it if you want focus-controlled crossings. Foci 0.7.3+ can stay installed across routine core updates that retain its Foci API number.
 

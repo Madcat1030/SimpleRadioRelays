@@ -14,7 +14,7 @@ public class HandbookScreen extends BookViewScreen {
     private final HandbookBook book;
     private final Map<ResourceLocation, Optional<Illustration>> illustrations = new HashMap<>();
     private int page;
-    public HandbookScreen(HandbookBook book) { super(book); this.book = book; }
+    public HandbookScreen(HandbookBook book) { super(book.bookAccess()); this.book = book; }
     @Override public boolean setPage(int requested) {
         int target = book == null ? requested : Math.max(0, Math.min(book.getPageCount() - 1, requested));
         boolean changed = super.setPage(target);
@@ -56,7 +56,7 @@ public class HandbookScreen extends BookViewScreen {
     protected record Illustration(List<ItemStack[]> ingredients, ItemStack result) {}
     protected Optional<Illustration> resolve(ResourceLocation id) {
         var client = Minecraft.getInstance(); if (client.level == null) return Optional.empty();
-        return illustrate(client.level.getRecipeManager().byKey(id).orElse(null), client.level.registryAccess());
+        return illustrate(client.level.getRecipeManager().byKey(id).map(RecipeHolder::value).orElse(null), client.level.registryAccess());
     }
     protected static Optional<Illustration> illustrate(Recipe<?> recipe, net.minecraft.core.RegistryAccess registries) {
         if (!(recipe instanceof ShapedRecipe) && !(recipe instanceof ShapelessRecipe)) return Optional.empty();

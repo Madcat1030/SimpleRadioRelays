@@ -1,6 +1,6 @@
 # Development
 
-Use JDK 21 for Gradle; all three mods target Java 17 and Fabric Minecraft 1.20.1. The wrapper pins Gradle 9.5.0 and Loom 1.17.21. Simple Radio is pinned to `1.20.1-4.5.7.9`.
+Use JDK 21 for Gradle; all three mods target Java 21 and Fabric Minecraft 1.21.1. The wrapper pins Gradle 9.5.0 and Loom 1.17.21. Simple Radio is pinned to `1.21.1-4.5.7.9`.
 
 ```sh
 ./gradlew build prototypeJar

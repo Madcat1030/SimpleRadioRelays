@@ -5,6 +5,13 @@ import dev.paul.simpleradiorepeaters.item.CardState;
 import dev.paul.simpleradiorepeaters.monitor.*;
 import dev.paul.simpleradiorepeaters.network.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.component.LodestoneTracker;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -269,11 +276,10 @@ public final class RelayMonitorBlockEntity extends ChannelBankBlockEntity {
     }
     private boolean bindCompass(Player player, InteractionHand hand, BlockPos position, String dimensionId, boolean estimated) {
         ItemStack held = player.getItemInHand(hand), bound = held.copy(); bound.setCount(1);
-        CompoundTag tag = bound.getOrCreateTag();
-        tag.put(CompassItem.TAG_LODESTONE_POS, NbtUtils.writeBlockPos(position));
-        tag.putString(CompassItem.TAG_LODESTONE_DIMENSION, dimensionId);
-        tag.putBoolean(CompassItem.TAG_LODESTONE_TRACKED, false);
-        if (held.getCount() == 1) held.setTag(tag);
+        var dimension = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dimensionId));
+        var tracker = new LodestoneTracker(java.util.Optional.of(GlobalPos.of(dimension, position)), false);
+        bound.set(DataComponents.LODESTONE_TRACKER, tracker);
+        if (held.getCount() == 1) held.set(DataComponents.LODESTONE_TRACKER, tracker);
         else {
             if (!player.getAbilities().instabuild) held.shrink(1);
             give(player, bound);
@@ -282,8 +288,8 @@ public final class RelayMonitorBlockEntity extends ChannelBankBlockEntity {
                 : "message.simpleradio_repeaters.monitor_bound", dimension(dimensionId)), true);
         return true;
     }
-    @Override public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag(); ListTag text = new ListTag();
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries); ListTag text = new ListTag();
         if (showBack) tag.putBoolean("MonitorBack", true);
         if (showHome) tag.putBoolean("MonitorHome", true);
         if (displayedMap != null) {
@@ -298,8 +304,8 @@ public final class RelayMonitorBlockEntity extends ChannelBankBlockEntity {
         }
         return tag;
     }
-    @Override public void load(CompoundTag tag) {
-        super.load(tag);
+    @Override public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         var text = tag.getList("MonitorLines", Tag.TAG_STRING); List<String> value = new ArrayList<>();
         for (int i = 0; i < Math.min(8, text.size()); i++) value.add(text.getString(i));
         displayedMap = tag.contains("MonitorMap", Tag.TAG_INT_ARRAY)

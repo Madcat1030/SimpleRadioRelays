@@ -21,7 +21,7 @@
     }
   },
   "result": {
-    "item": "simpleradio_repeaters:relay_amplifier",
+    "id": "simpleradio_repeaters:relay_amplifier",
     "count": 1
   }
 }

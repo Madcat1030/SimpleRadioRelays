@@ -1,6 +1,8 @@
 package dev.paul.simpleradiorepeaters.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -12,6 +14,16 @@ import org.jetbrains.annotations.Nullable;
 
 /** Loaded-chunk-only component lookup. Attachment never loads neighbouring terrain. */
 public final class BankConnection {
+    static ItemInteractionResult itemResult(InteractionResult result) {
+        return switch (result) {
+            case SUCCESS, SUCCESS_NO_ITEM_USED -> ItemInteractionResult.SUCCESS;
+            case CONSUME -> ItemInteractionResult.CONSUME;
+            case CONSUME_PARTIAL -> ItemInteractionResult.CONSUME_PARTIAL;
+            case FAIL -> ItemInteractionResult.FAIL;
+            case PASS -> ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        };
+    }
+
     private BankConnection() {}
     public static boolean isMounted(BlockPos relay, BlockPos bank) { return relay.above().equals(bank); }
     @Nullable public static LevelChunk chunk(Level level, BlockPos pos) {

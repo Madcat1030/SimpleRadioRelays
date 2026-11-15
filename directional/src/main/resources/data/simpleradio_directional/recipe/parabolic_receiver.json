@@ -23,7 +23,7 @@
     }
   },
   "result": {
-    "item": "simpleradio_directional:parabolic_receiver",
+    "id": "simpleradio_directional:parabolic_receiver",
     "count": 1
   }
 }

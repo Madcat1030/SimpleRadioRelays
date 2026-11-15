@@ -1,27 +1,23 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "redstone",
   "pattern": [
-    " I ",
-    "CRC",
+    "CBC",
+    "B B",
     " W "
   ],
   "key": {
-    "I": {
-      "item": "minecraft:redstone_block"
-    },
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "B": {
+      "item": "minecraft:iron_bars"
     },
     "W": {
       "item": "simpleradio:copper_wire"
     }
   },
   "result": {
-    "item": "simpleradio_repeaters:redstone_amplifier",
+    "id": "simpleradio_directional:wide_angle_receiver",
     "count": 1
   }
 }

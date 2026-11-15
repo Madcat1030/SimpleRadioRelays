@@ -1,5 +1,7 @@
 package dev.paul.simpleradiorepeaters.gametest;
 
+import com.codinglitch.simpleradio.core.SimpleRadioComponents;
+import net.minecraft.world.level.GameType;
 import com.codinglitch.simpleradio.*;
 import com.codinglitch.simpleradio.central.*;
 import com.codinglitch.simpleradio.core.registry.*;
@@ -107,14 +109,14 @@ public class RelayDiagnosticsGameTests implements FabricGameTest {
         TransmitterBlockEntity transmitterBlock = (TransmitterBlockEntity) level.getBlockEntity(transmitterPos);
         receiverBlock.frequency = incoming; receiverBlock.catalyst = CatalystRegistry.get(Items.GILDED_BLACKSTONE);
         transmitterBlock.frequency = returning; transmitterBlock.catalyst = CatalystRegistry.get(Items.GILDED_BLACKSTONE);
-        var player = helper.makeMockPlayer(); player.setPos(coreA.getCenter().add(-1000, 0, 0));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL); player.setPos(coreA.getCenter().add(-1000, 0, 0));
         RadioTransmitter sender = new RadioTransmitter(incoming, player).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
         api.registerRouter(sender, incoming);
         RadioReceiver listener = new RadioReceiver(returning, player).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
         ItemStack speakingRadio = new ItemStack(SimpleRadioItems.TRANSCEIVER), listeningRadio = new ItemStack(SimpleRadioItems.RADIO);
         SimpleRadioItems.TRANSCEIVER.setFrequency(speakingRadio, incoming.getFrequency(), incoming.getModulation());
         SimpleRadioItems.RADIO.setFrequency(listeningRadio, returning.getFrequency(), returning.getModulation());
-        speakingRadio.getOrCreateTag().putUUID("reference", sender.reference); listeningRadio.getOrCreateTag().putUUID("reference", listener.reference);
+        speakingRadio.set(SimpleRadioComponents.REFERENCE, sender.reference); listeningRadio.set(SimpleRadioComponents.REFERENCE, listener.reference);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, speakingRadio);
         player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, listeningRadio);
         Capture terminal = new Capture(WorldlyPosition.of(coreA, level)); terminal.identifier = (short)(31000 + offset); listener.addRouter(terminal);
@@ -197,8 +199,8 @@ public class RelayDiagnosticsGameTests implements FabricGameTest {
                             try {
                                 check(terminal.count == 1, "Without C's Relay, the weak native wire-bridge carrier must not magically reach B");
                                 bank.setItem(0, incomingCard); bank.setItem(1, returnCard);
-                                CompoundTag saved = c.saveWithoutMetadata(); level.getChunkAt(c.getBlockPos()).removeBlockEntity(c.getBlockPos());
-                                RelayBlockEntity restored = new RelayBlockEntity(c.getBlockPos(), c.getBlockState()); restored.load(saved); level.setBlockEntity(restored);
+                                CompoundTag saved = c.saveWithoutMetadata(helper.getLevel().registryAccess()); level.getChunkAt(c.getBlockPos()).removeBlockEntity(c.getBlockPos());
+                                RelayBlockEntity restored = new RelayBlockEntity(c.getBlockPos(), c.getBlockState()); restored.loadWithComponents(saved, helper.getLevel().registryAccess()); level.setBlockEntity(restored);
                                 RelayBlockEntity.tick(level, restored.getBlockPos(), restored.getBlockState(), restored);
                                 check(restored.displayStatus() == 6 && manager.isEligible(restored.relayId()), "Reload CHECK must keep the saved Relay eligible");
                                 send.run();
@@ -212,11 +214,14 @@ public class RelayDiagnosticsGameTests implements FabricGameTest {
                 });
             } catch (RuntimeException e) { cleanup.run(); throw e; }
         };
-        if (nearSide) helper.startSequence()
+        helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(manager.isEligible(a.relayId()) && manager.isEligible(c.relayId()),
                         "Physical Relays must finish antenna verification before the routing measurement"))
+                .thenWaitUntil(() -> helper.assertTrue(
+                        receiverBlock.getRouter() instanceof RadioReceiver rx && api.getRouter(rx.reference) == rx
+                                && transmitterBlock.getRouter() instanceof RadioTransmitter tx && api.getRouter(tx.reference) == tx,
+                        "Native wire endpoints must be registered before sending the first packet"))
                 .thenExecute(startBridge);
-        else helper.runAfterDelay(40, startBridge);
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 340)
@@ -235,7 +240,7 @@ public class RelayDiagnosticsGameTests implements FabricGameTest {
             int expected = relay.calculateAntennaPower(core, level); check(expected > before, "Native antenna score must increase");
             helper.runAfterDelay(220, () -> {
                 check(relay.getAntennaPower() == expected, "Relay must recover a missed notification without a manual toggle or refresh");
-                check(relay.getUpdateTag().getInt("AntennaScore") == expected, "Display update must contain the current antenna score");
+                check(relay.getUpdateTag(helper.getLevel().registryAccess()).getInt("AntennaScore") == expected, "Display update must contain the current antenna score");
                 level.setBlock(relay.getBlockPos(), Blocks.AIR.defaultBlockState(), 3); helper.succeed();
             });
         });

@@ -12,7 +12,7 @@ def compileFilter = tasks.register('compileGameTestFilter', JavaCompile) {
     source fileTree(new File(qa, 'java')) { include '**/*.java' }
     classpath = sourceSets.main.compileClasspath
     destinationDirectory = layout.buildDirectory.dir('gametest-filter/classes')
-    options.release = 17
+    options.release = 21
     options.compilerArgs.add('-proc:none')
 }
 def filterJar = tasks.register('gameTestFilterJar', Jar) {

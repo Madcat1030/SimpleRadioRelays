@@ -14,7 +14,7 @@ public final class RelayAttachmentItem extends Item {
     public RelayAttachmentItem(RelayAttachment attachment) { this(attachment, null); }
     public RelayAttachmentItem(RelayAttachment attachment, String hint) { super(new Properties().stacksTo(1)); this.attachment = attachment; this.hint = hint; }
     public RelayAttachment attachment() { return attachment; }
-    @Override public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.simpleradio_repeaters." + attachment.name().toLowerCase(java.util.Locale.ROOT))
                 .withStyle(ChatFormatting.GRAY));
         if (hint != null) lines.add(Component.translatable(hint).withStyle(ChatFormatting.DARK_GRAY));
