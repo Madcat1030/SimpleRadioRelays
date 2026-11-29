@@ -44,6 +44,13 @@ public final class SimpleRadioRepeaters implements ModInitializer {
             .mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK));
     public static final RelayMonitorBlock RELAY_MONITOR = new RelayMonitorBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK));
+    public static final RadioStationBlock RADIO_STATION = new RadioStationBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().pushReaction(PushReaction.BLOCK));
+    public static final StationPlayerBlock STATION_PLAYER = new StationPlayerBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL).strength(2.5f).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK));
+    public static final dev.paul.simpleradiorepeaters.item.ScannerItem SCANNER = new dev.paul.simpleradiorepeaters.item.ScannerItem();
+    public static BlockEntityType<RadioStationBlockEntity> RADIO_STATION_ENTITY;
+    public static BlockEntityType<StationPlayerBlockEntity> STATION_PLAYER_ENTITY;
     public static final FrequencyCardItem CARD = new FrequencyCardItem(new Item.Properties().stacksTo(1));
     public static final HandbookItem HANDBOOK = new HandbookItem();
     public static final RelayAttachmentItem COPPER_AMPLIFIER = new RelayAttachmentItem(RelayAttachment.COPPER_AMPLIFIER);
@@ -72,6 +79,16 @@ public final class SimpleRadioRepeaters implements ModInitializer {
         Registry.register(BuiltInRegistries.ITEM, id("transponder"), new BlockItem(TRANSPONDER, new Item.Properties()));
         Registry.register(BuiltInRegistries.BLOCK, id("relay_monitor"), RELAY_MONITOR);
         Registry.register(BuiltInRegistries.ITEM, id("relay_monitor"), new BlockItem(RELAY_MONITOR, new Item.Properties()));
+        Registry.register(BuiltInRegistries.BLOCK, id("radio_station"), RADIO_STATION);
+        Registry.register(BuiltInRegistries.ITEM, id("radio_station"), new BlockItem(RADIO_STATION, new Item.Properties()));
+        Registry.register(BuiltInRegistries.BLOCK, id("station_player"), STATION_PLAYER);
+        Registry.register(BuiltInRegistries.ITEM, id("station_player"), new BlockItem(STATION_PLAYER, new Item.Properties()));
+        Registry.register(BuiltInRegistries.ITEM, id("scanner"), SCANNER);
+        RADIO_STATION_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("radio_station"),
+                FabricBlockEntityTypeBuilder.create(RadioStationBlockEntity::new, RADIO_STATION).build());
+        STATION_PLAYER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("station_player"),
+                FabricBlockEntityTypeBuilder.create(StationPlayerBlockEntity::new, STATION_PLAYER).build());
+        Registry.register(BuiltInRegistries.SOUND_EVENT, id("scanner_static"), net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id("scanner_static")));
         Registry.register(BuiltInRegistries.ITEM, id("frequency_card"), CARD);
         Registry.register(BuiltInRegistries.ITEM, id("handbook"), HANDBOOK);
         Registry.register(BuiltInRegistries.ITEM, id("copper_amplifier"), COPPER_AMPLIFIER);
@@ -89,10 +106,17 @@ public final class SimpleRadioRepeaters implements ModInitializer {
                 .title(Component.translatable("itemGroup.simpleradio_repeaters"))
                 .icon(() -> new ItemStack(RELAY))
                 .displayItems((parameters, output) -> {
+                    output.accept(RADIO_STATION); output.accept(STATION_PLAYER); output.accept(SCANNER);
                     output.accept(HANDBOOK); output.accept(RELAY); output.accept(CHANNEL_BANK); output.accept(TRANSPONDER); output.accept(RELAY_MONITOR); output.accept(CARD);
                     output.accept(COPPER_AMPLIFIER); output.accept(REDSTONE_AMPLIFIER); output.accept(RELAY_AMPLIFIER);
                 }).build());
+        ServerLifecycleEvents.SERVER_STARTED.register(dev.paul.simpleradiorepeaters.radio.StationManager::start);
         ServerLifecycleEvents.SERVER_STARTED.register(TowerManager::start);
+        ServerLifecycleEvents.SERVER_STOPPING.register(dev.paul.simpleradiorepeaters.radio.ScannerSessions::stop);
+        ServerLifecycleEvents.SERVER_STOPPING.register(dev.paul.simpleradiorepeaters.radio.StationManager::stop);
+        ServerTickEvents.START_SERVER_TICK.register(dev.paul.simpleradiorepeaters.radio.ScannerSessions::startTick);
+        ServerTickEvents.END_SERVER_TICK.register(dev.paul.simpleradiorepeaters.radio.StationManager::tick);
+        ServerTickEvents.END_SERVER_TICK.register(dev.paul.simpleradiorepeaters.radio.ScannerSessions::endTick);
         ServerLifecycleEvents.SERVER_STOPPING.register(RelayPerformance::stopping);
         ServerLifecycleEvents.SERVER_STOPPED.register(TowerManager::stop);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
@@ -112,6 +136,8 @@ public final class SimpleRadioRepeaters implements ModInitializer {
         ServerChunkEvents.CHUNK_UNLOAD.register(TowerManager::chunkUnloaded);
         ServerEntityEvents.ENTITY_LOAD.register(TowerManager::wireLoaded);
         ServerEntityEvents.ENTITY_UNLOAD.register(TowerManager::wireUnloaded);
+        ServerEntityEvents.ENTITY_LOAD.register(dev.paul.simpleradiorepeaters.radio.StationManager::wireLoaded);
+        ServerEntityEvents.ENTITY_UNLOAD.register(dev.paul.simpleradiorepeaters.radio.StationManager::wireUnloaded);
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> {
             dispatcher.register(literal("radiorepeaters")
                 .then(RelayPerformance.commands())

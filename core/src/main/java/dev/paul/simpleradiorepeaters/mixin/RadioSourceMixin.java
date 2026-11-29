@@ -14,6 +14,19 @@ public abstract class RadioSourceMixin implements RelaySourceState {
     @Unique private double repeaters$inheritedSeverity;
     @Unique private int repeaters$relayCount;
     @Unique private int repeaters$decayCount = -1;
+    @Unique private java.util.UUID repeaters$streamOwner;
+    @Unique private java.util.UUID repeaters$programme;
+    @Override public java.util.UUID repeaters$getStreamOwner() { return repeaters$streamOwner; }
+    @Override public void repeaters$setStreamOwner(java.util.UUID value) { repeaters$streamOwner = value; }
+    @Override public java.util.UUID repeaters$getProgramme() { return repeaters$programme; }
+    @Override public void repeaters$setProgramme(java.util.UUID value) { repeaters$programme = value; }
+
+    @Inject(method = "<init>(Ljava/util/UUID;Lcom/codinglitch/simpleradio/central/WorldlyPosition;[BF)V", at = @At("RETURN"))
+    private void repeaters$voiceIdentity(java.util.UUID owner, com.codinglitch.simpleradio.central.WorldlyPosition location,
+            byte[] data, float volume, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        repeaters$streamOwner = owner;
+        repeaters$frame = EmissionScope.current();
+    }
     @Override public RelayFrame repeaters$getFrame() { return repeaters$frame; }
     @Override public void repeaters$setFrame(RelayFrame value) { repeaters$frame = value; }
     @Override public double repeaters$getInheritedSeverity() { return repeaters$inheritedSeverity; }
@@ -31,6 +44,8 @@ public abstract class RadioSourceMixin implements RelaySourceState {
         copy.repeaters$setInheritedSeverity(repeaters$inheritedSeverity);
         copy.repeaters$setRelayCount(repeaters$relayCount);
         copy.repeaters$setDecayCount(repeaters$getDecayCount());
+        copy.repeaters$setStreamOwner(repeaters$streamOwner);
+        copy.repeaters$setProgramme(repeaters$programme);
         if (repeaters$frame.managed) cir.getReturnValue().activity = ((RadioSource) (Object) this).activity;
     }
 

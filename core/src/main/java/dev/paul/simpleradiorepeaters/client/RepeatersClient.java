@@ -10,6 +10,9 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 public final class RepeatersClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        ScannerClient.initialize();
+        BlockEntityRendererRegistry.register(SimpleRadioRepeaters.RADIO_STATION_ENTITY, RadioStationRenderer::new);
+        BlockEntityRendererRegistry.register(SimpleRadioRepeaters.STATION_PLAYER_ENTITY, StationPlayerRenderer::new);
         SimpleRadioRepeaters.HANDBOOK.setReader(HandbookBook::open);
         BlockEntityRendererRegistry.register(SimpleRadioRepeaters.RELAY_ENTITY, RelayRenderer::new);
         BlockEntityRendererRegistry.register(SimpleRadioRepeaters.CHANNEL_BANK_ENTITY, ChannelBankRenderer::new);
