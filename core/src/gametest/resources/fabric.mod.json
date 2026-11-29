@@ -18,7 +18,8 @@
       "dev.paul.simpleradiorepeaters.gametest.AntennaMutationGameTests",
       "dev.paul.simpleradiorepeaters.gametest.PerformanceGameTests",
       "dev.paul.simpleradiorepeaters.gametest.TerrainGameTests",
-      "dev.paul.simpleradiorepeaters.gametest.MonitorGameTests"
+      "dev.paul.simpleradiorepeaters.gametest.MonitorGameTests",
+      "dev.paul.simpleradiorepeaters.gametest.AddonIsolationGameTests"
     ]
   },
   "depends": {

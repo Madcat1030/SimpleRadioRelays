@@ -64,6 +64,7 @@ public final class SimpleRadioRepeaters implements ModInitializer {
     @Override public void onInitialize() {
         RepeatersConfig.load();
         dev.paul.simpleradiorepeaters.radio.RelayIntegrations.initialize();
+        dev.paul.simpleradiorepeaters.radio.BroadcastIntegrations.initialize();
         Registry.register(BuiltInRegistries.BLOCK, id("relay"), RELAY);
         Registry.register(BuiltInRegistries.ITEM, id("relay"), new BlockItem(RELAY, new Item.Properties()));
         Registry.register(BuiltInRegistries.BLOCK, id("channel_bank"), CHANNEL_BANK);
@@ -92,7 +93,10 @@ public final class SimpleRadioRepeaters implements ModInitializer {
                     output.accept(HANDBOOK); output.accept(RELAY); output.accept(CHANNEL_BANK); output.accept(TRANSPONDER); output.accept(RELAY_MONITOR); output.accept(CARD);
                     output.accept(COPPER_AMPLIFIER); output.accept(REDSTONE_AMPLIFIER); output.accept(RELAY_AMPLIFIER);
                 }).build());
-        ServerLifecycleEvents.SERVER_STARTED.register(TowerManager::start);
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            dev.paul.simpleradiorepeaters.radio.BroadcastIntegrations.serverStarted(server);
+            TowerManager.start(server);
+        });
         ServerLifecycleEvents.SERVER_STOPPING.register(RelayPerformance::stopping);
         ServerLifecycleEvents.SERVER_STOPPED.register(TowerManager::stop);
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {

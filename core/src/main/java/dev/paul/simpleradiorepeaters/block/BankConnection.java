@@ -14,7 +14,8 @@ import org.jetbrains.annotations.Nullable;
 
 /** Loaded-chunk-only component lookup. Attachment never loads neighbouring terrain. */
 public final class BankConnection {
-    static ItemInteractionResult itemResult(InteractionResult result) {
+    /** Map the shared socket interaction result for addon blocks on 1.21. */
+    public static ItemInteractionResult itemResult(InteractionResult result) {
         return switch (result) {
             case SUCCESS, SUCCESS_NO_ITEM_USED -> ItemInteractionResult.SUCCESS;
             case CONSUME -> ItemInteractionResult.CONSUME;

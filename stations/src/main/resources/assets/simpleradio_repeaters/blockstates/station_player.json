@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "simpleradio_repeaters:block/station_player",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "simpleradio_repeaters:block/station_player",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "simpleradio_repeaters:block/station_player",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "simpleradio_repeaters:block/station_player",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.paul.simpleradiostations.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "simpleradio_stations.refmap.json",
+  "mixins": [
+    "BroadcastSourceMixin",
+    "VoiceEmissionMixin",
+    "StationSpeakerMixin"
+  ],
+  "client": [
+    "ScannerSoundMixin",
+    "ClientRouterMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

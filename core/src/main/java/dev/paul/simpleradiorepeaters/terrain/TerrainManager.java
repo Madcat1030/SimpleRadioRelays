@@ -211,6 +211,8 @@ public final class TerrainManager {
             if (current != null) current.filteredDeviceChecks++;
             return 0;
         }
+        var external = dev.paul.simpleradiorepeaters.radio.BroadcastIntegrations.tower(a.getServer(), sender.reference);
+        if (external != null) return egressLoss(leg, external, receiver);
         return deviceLoss(leg, sender.reference, receiver.reference, leg.from().position(), leg.to().position());
     }
     private static double deviceLoss(RadioSpace.Leg leg, UUID from, UUID to, Vec3 a, Vec3 b) {
@@ -281,7 +283,7 @@ public final class TerrainManager {
     }
     private void updateTips(Collection<TowerRecord> records) {
         Map<UUID, BlockPos> next = new HashMap<>(); Set<UUID> ids = new HashSet<>();
-        records.forEach(t -> {
+        java.util.stream.Stream.concat(records.stream(), dev.paul.simpleradiorepeaters.radio.BroadcastIntegrations.towers(server).stream()).forEach(t -> {
             ids.add(t.id());
             if (t.antennaTip() != null && t.dimension().equals("minecraft:overworld")) next.put(t.id(), t.antennaTip());
         });

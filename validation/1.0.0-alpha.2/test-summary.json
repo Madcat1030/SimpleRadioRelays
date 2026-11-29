@@ -1,0 +1,45 @@
+{
+  "minecraft": "1.21.1",
+  "version": "1.0.0-alpha.2",
+  "unit_tests": {
+    "core": {
+      "tests": 95,
+      "failures": 0,
+      "errors": 0
+    },
+    "stations": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0
+    },
+    "foci": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0
+    },
+    "directional": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "dedicated_server": {
+    "core-stations-gametest.xml": {
+      "tests": 106,
+      "failures": 0,
+      "errors": 0
+    },
+    "all-four-gametest.xml": {
+      "tests": 152,
+      "failures": 0,
+      "errors": 0
+    },
+    "core-only-gametest.xml": {
+      "tests": 97,
+      "failures": 0,
+      "errors": 0
+    }
+  },
+  "legacy_resource_files_unchanged": 31,
+  "live_microphone_or_client_visual_test": false
+}
