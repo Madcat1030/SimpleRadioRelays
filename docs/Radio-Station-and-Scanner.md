@@ -1,6 +1,10 @@
-# Radio Station and Scanner — 1.0.0-alpha.1
+# Radio Station and Scanner — 1.0.0-alpha.2
 
 Implemented for Fabric Minecraft 1.20.1 and 1.21.1, targeting the existing Simple Radio 4.5.7.9 dependency. Existing Foci and Directional addons retain their release versions and Foci API 1.
+
+## Separate addon
+
+Install Simple Radio Stations alongside Repeaters 1.0.0-alpha.2 or newer, on server and clients, using the same Minecraft version. Repeaters alone does not register the station, player or scanner. Stations owns their implementation, models, recipes, handbook chapters, sounds and client hooks. Its own mod ID is `simpleradio_stations`; legacy content IDs and `simpleradio_repeaters_stations_v1` SavedData are preserved for bundled alpha.1 worlds. Upgrade the two JARs together before loading an existing world. Foci and Directional remain optional.
 
 ## Radio Station
 

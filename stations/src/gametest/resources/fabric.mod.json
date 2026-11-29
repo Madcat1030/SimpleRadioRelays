@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "simpleradio_stations_tests",
+  "version": "1.0.0",
+  "name": "Simple Radio Stations GameTests",
+  "environment": "server",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.paul.simpleradiostations.radio.StationScannerGameTests"
+    ]
+  },
+  "depends": {
+    "simpleradio_stations": "*"
+  }
+}

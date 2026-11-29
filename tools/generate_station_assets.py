@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,random,wave,struct,subprocess
 from PIL import Image,ImageDraw
-ROOT=Path(__file__).resolve().parents[1]/'core/src/main/resources'
+ROOT=Path(__file__).resolve().parents[1]/'stations/src/main/resources'
 ASSETS=ROOT/'assets/simpleradio_repeaters'
 MODERN='minecraft_version=1.21.1' in (ROOT.parents[3]/'gradle.properties').read_text()
 def save(path,obj):

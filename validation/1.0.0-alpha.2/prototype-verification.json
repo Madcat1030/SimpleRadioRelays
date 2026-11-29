@@ -1,0 +1,46 @@
+[
+  {
+    "module": "core",
+    "passed": true,
+    "jar": "simple-radio-repeaters-fabric-1.21.1-1.0.0-alpha.2-prototype.jar",
+    "bytes": 427121,
+    "sha256": "b980268e8ee205107a0a98a5b13a54973472111a3fcb554bc6a7ae7e28b0aca2",
+    "classes": 166,
+    "identical_to_release": true,
+    "addon_test_classes": 0,
+    "custom_bytecode_rewriting": false
+  },
+  {
+    "module": "foci",
+    "passed": true,
+    "jar": "simple-radio-repeaters-dimensional-foci-fabric-1.21.1-0.9.0-rc.1-prototype.jar",
+    "bytes": 34386,
+    "sha256": "e26d916cca4a736b231f5a1c6c80dd01a82fb90366fb700a89dc4168de8b7125",
+    "classes": 8,
+    "identical_to_release": true,
+    "addon_test_classes": 0,
+    "custom_bytecode_rewriting": false
+  },
+  {
+    "module": "directional",
+    "passed": true,
+    "jar": "simple-radio-directional-antenna-fabric-1.21.1-0.9.0-rc.1-prototype.jar",
+    "bytes": 268831,
+    "sha256": "3a673f2e8a4ce6401818e07e8b36541a33e27377f2629f21fee54c3a9ea0e50f",
+    "classes": 28,
+    "identical_to_release": true,
+    "addon_test_classes": 0,
+    "custom_bytecode_rewriting": false
+  },
+  {
+    "module": "stations",
+    "passed": true,
+    "jar": "simple-radio-stations-fabric-1.21.1-1.0.0-alpha.2-prototype.jar",
+    "bytes": 160726,
+    "sha256": "3bba5e08539143277c3ddc5cb777f50232b5749853cc242d75e8ce14228e25b3",
+    "classes": 36,
+    "identical_to_release": true,
+    "addon_test_classes": 0,
+    "custom_bytecode_rewriting": false
+  }
+]

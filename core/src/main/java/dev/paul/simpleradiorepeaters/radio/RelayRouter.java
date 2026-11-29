@@ -105,7 +105,7 @@ public final class RelayRouter {
             sample.phase(RelayPerformance.Phase.NETWORK_LOOKUP);
         }
         TowerManager.Network network = manager.network(level, input);
-        if (network.ports().isEmpty() && !(transmitter instanceof StationTransmitter)) {
+        if (network.ports().isEmpty() && !BroadcastIntegrations.routesWithoutRelays(transmitter)) {
             if (sample != null) sample.add(NO_PORTS);
             return false;
         }
@@ -115,7 +115,7 @@ public final class RelayRouter {
         if (sample != null) sample.emission(emission.position());
         Map<Integer, Double> entrances =
                 entrances(prepared, emission, input, network, sample, true, transmitter.reference);
-        if (entrances.isEmpty() && !(transmitter instanceof StationTransmitter)) {
+        if (entrances.isEmpty() && !BroadcastIntegrations.routesWithoutRelays(transmitter)) {
             if (sample != null) sample.add(NO_ENTRANCE);
             return false;
         }
@@ -189,7 +189,7 @@ public final class RelayRouter {
                     sample.add(RECEIVER_VISITS);
                 }
                 if (!(recipient instanceof RadioReceiver receiver)
-                        || receiver instanceof ScannerReceiver
+                        || BroadcastIntegrations.ownsReceiver(receiver)
                         || !receiver.active
                         || !receiver.valid
                         || receiver.frequencingType == null
@@ -388,11 +388,10 @@ public final class RelayRouter {
                                 port.tower(),
                                 channel);
                 if (received != null && dev.paul.simpleradiorepeaters.RepeatersConfig.INSTANCE.terrain.mode.pointToPoint()) {
-                    StationManager stations = StationManager.get(emission.level().getServer());
-                    StationRecord station = stations == null ? null : stations.record(emitter);
-                    double extra = station == null
+                    TowerRecord external = BroadcastIntegrations.tower(emission.level().getServer(), emitter);
+                    double extra = external == null
                             ? dev.paul.simpleradiorepeaters.terrain.TerrainManager.ingressLoss(leg, emitter, port.tower())
-                            : dev.paul.simpleradiorepeaters.terrain.TerrainManager.relayLoss(leg, station.tower(), port.tower());
+                            : dev.paul.simpleradiorepeaters.terrain.TerrainManager.relayLoss(leg, external, port.tower());
                     if (extra > 0) received = NativeRadioAdapter.receiveAtTower(leg, source.transmissionPower,
                             source.transmissionCap, type, port.tower(), channel, extra);
                 }

@@ -14,15 +14,9 @@
     "AntennaWireMixin",
     "AntennaBlockChangeMixin",
     "TerrainReachMixin",
-    "TerrainTravelMixin",
-    "VoiceEmissionMixin",
-    "StationSpeakerMixin"
+    "TerrainTravelMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  },
-  "client": [
-    "ScannerSoundMixin",
-    "ClientRouterMixin"
-  ]
+  }
 }

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "simpleradio_repeaters:radio_station",
+    "simpleradio_repeaters:station_player"
+  ]
+}

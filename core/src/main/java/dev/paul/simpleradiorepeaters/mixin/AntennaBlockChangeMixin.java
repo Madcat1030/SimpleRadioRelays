@@ -21,7 +21,7 @@ public abstract class AntennaBlockChangeMixin {
                 && ((LevelChunk) (Object) this).getBlockState(pos).getBlock() != previous.getBlock())
             {
             TowerManager.blockChanged(server, pos, previous);
-            dev.paul.simpleradiorepeaters.radio.StationManager.blockChanged(server, pos);
+            dev.paul.simpleradiorepeaters.radio.BroadcastIntegrations.blockChanged(server, pos);
         }
     }
 }
