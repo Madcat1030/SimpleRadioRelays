@@ -68,7 +68,8 @@ public final class StationPlayerBlockEntity extends BlockEntity implements Socke
         }
     }
     @Override public void setRemoved() {
-        if (clientSpeaker != null) SimpleRadioApi.removeRouterSided(clientSpeaker, true);
+        if (clientSpeaker != null) RadioRouters.unregister(clientSpeaker, true);
+        clientSpeaker = null;
         super.setRemoved();
     }
     @Override public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
@@ -85,7 +86,7 @@ public final class StationPlayerBlockEntity extends BlockEntity implements Socke
         UUID nextProgramme = tag.hasUUID("Programme") ? tag.getUUID("Programme") : null;
         if (clientSpeaker != null && (!java.util.Objects.equals(stationId, nextStation)
                 || !java.util.Objects.equals(programme, nextProgramme) || muted != tag.getBoolean("Muted"))) {
-            SimpleRadioApi.removeRouterSided(clientSpeaker, true); clientSpeaker = null;
+            RadioRouters.unregister(clientSpeaker, true); clientSpeaker = null;
         }
     }
     @Override protected void saveAdditional(CompoundTag tag) {
