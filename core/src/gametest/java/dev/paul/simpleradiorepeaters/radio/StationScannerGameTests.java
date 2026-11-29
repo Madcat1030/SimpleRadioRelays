@@ -93,18 +93,22 @@ public class StationScannerGameTests implements FabricGameTest {
             check(SignalPaths.hasOutput(manager.transmitter(record), sound(world, record.programme(), position.getCenter())),
                     "A tuned scanner must be a real output that wakes station audio delivery");
             var frequency = ServerSimpleRadioApi.getInstance().frequencies().getOrCreate(CHANNEL.frequency(), CHANNEL.mode());
-            var output = new RadioReceiver(frequency, listener).frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
+            var output = new RadioReceiver(frequency, listener) {
+                @Override public boolean validate() { return valid; }
+            }.frequencingType(SimpleRadioFrequencing.TRANSCEIVER);
             var speaker = new CaptureSpeaker(listener); output.routers.add(speaker);
             StationManager.listenersChanged(world.getServer());
             helper.runAfterDelay(10, () -> {
                 try {
                     check(speaker.last != null && speaker.last.offset >= 20,
-                            "The first receiver must join the current programme instead of restarting it");
+                            "The first receiver must join the current programme instead of restarting it: last=" + (speaker.last == null ? "null" : speaker.last.offset)
+                                    + ", station=" + (manager.record(id) != null) + ", sourceChunk=" + world.hasChunkAt(position)
+                                    + ", receiver=" + output.valid + "/" + output.active + ", registered=" + (ServerSimpleRadioApi.getInstance().getRouter(output.reference) == output));
                     check(record.equals(StationRecord.load(record.save())), "Unloaded programme state must round-trip exactly");
                     check(!world.hasChunkAt(position), "Remote audio delivery must not load the source chunk");
                     helper.succeed();
                 } finally {
-                    SimpleRadioApi.removeRouterSided(output, false); SimpleRadioApi.removeRouterSided(speaker, false);
+                    RadioRouters.unregister(output, false); RadioRouters.unregister(speaker, false);
                     scanner.close(); listener.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                     manager.remove(world, position);
                 }
@@ -177,7 +181,7 @@ public class StationScannerGameTests implements FabricGameTest {
                 check(output.count == before, "A station must not capture unrelated unwired voice input");
                 helper.succeed();
             } finally {
-                SimpleRadioApi.removeRouterSided(output, false); wire.discard();
+                RadioRouters.unregister(output, false); wire.discard();
                 world.destroyBlock(micPos, false); world.destroyBlock(pos, false);
             }
         });
@@ -239,6 +243,38 @@ public class StationScannerGameTests implements FabricGameTest {
                     "Removed saved stations must disappear from scanner discovery too");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "scanner_lifecycle")
+    public void retuningAndClosingCannotLeaveStaleMembershipOrReclaimAnotherDeviceIdentifier(GameTestHelper helper) {
+        var level = helper.getLevel(); Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL); player.setPos(helper.absolutePos(new BlockPos(2, 2, 2)).getCenter());
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SimpleRadioRepeaters.SCANNER));
+        var session = ScannerSessions.touch(player); var api = ServerSimpleRadioApi.getInstance();
+        session.tune(session.channel); session.tune(session.channel);
+        check(api.frequencies().get(session.channel.frequency(), session.channel.mode()) == session.receiver.frequency,
+                "Scanning to zero again must retain a registered channel instead of orphaning the receiver");
+        List<Frequency> visited = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            visited.add(session.receiver.frequency);
+            session.tune(new ChannelKey("104." + String.format(java.util.Locale.ROOT, "%02d", i), "FM"));
+            check(api.getRouters().stream().filter(router -> router == session.receiver).count() == 1,
+                    "Retuning must retain exactly one global receiver registration");
+            check(visited.stream().noneMatch(frequency -> frequency.getReceivers().contains(session.receiver)),
+                    "Old channels must not retain scanner receiver membership");
+        }
+        session.close(); session.close(); player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        check(api.frequencies().get().stream().noneMatch(frequency -> frequency.getReceivers().contains(session.receiver))
+                        && !api.speakers().get().contains(session.speaker),
+                "Closing must remove channel and speaker membership as well as global registrations");
+        var sentinel = new RadioRouter(WorldlyPosition.of(helper.absolutePos(new BlockPos(2, 2, 2)), level)) {
+            @Override public boolean validate() { return valid; }
+        };
+        api.registerRouter(sentinel);
+        try {
+            RadioManager.garbageCollect();
+            check(api.getRouters().contains(sentinel), "Garbage collecting an old scanner must not delete an unrelated newly registered router");
+            helper.succeed();
+        } finally { RadioRouters.unregister(sentinel, false); }
     }
 
 }

@@ -119,7 +119,7 @@ public final class RadioStationBlockEntity extends AuditoryBlockEntity implement
     }
     @Override public void deactivate() {
         // The server's persisted transmitter deliberately outlives its block entity.
-        if (level != null && level.isClientSide && transmitter != null) SimpleRadioApi.removeRouterSided(transmitter, true);
+        if (level != null && level.isClientSide && transmitter != null) RadioRouters.unregister(transmitter, true);
         transmitter = null; active = false;
     }
     @Override public void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {

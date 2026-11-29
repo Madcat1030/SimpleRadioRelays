@@ -36,8 +36,8 @@ public final class StationManager {
     public static void stop(MinecraftServer server) {
         StationManager manager = SERVERS.remove(server);
         if (manager != null) {
-            manager.transmitters.values().forEach(tx -> SimpleRadioApi.removeRouterSided(tx, false));
-            manager.localSpeakers.values().forEach(speaker -> SimpleRadioApi.removeRouterSided(speaker, false));
+            manager.transmitters.values().forEach(tx -> RadioRouters.unregister(tx, false));
+            manager.localSpeakers.values().forEach(speaker -> RadioRouters.unregister(speaker, false));
         }
     }
     public static UUID localId(UUID station) { return UUID.nameUUIDFromBytes((station + "/local").getBytes(StandardCharsets.UTF_8)); }
@@ -67,9 +67,9 @@ public final class StationManager {
                 && r.tower().position().equals(pos)).map(r -> r.tower().id()).toList();
         for (UUID id : ids) {
             StationTransmitter tx = transmitters.remove(id);
-            if (tx != null) SimpleRadioApi.removeRouterSided(tx, false);
+            if (tx != null) RadioRouters.unregister(tx, false);
             RadioSpeaker local = localSpeakers.remove(id);
-            if (local != null) SimpleRadioApi.removeRouterSided(local, false);
+            if (local != null) RadioRouters.unregister(local, false);
             data.stations.remove(id); audienceChecked.remove(id); audiences.remove(id);
             ActiveBroadcasts.remove(server, id); data.setDirty();
         }
@@ -86,7 +86,7 @@ public final class StationManager {
             SimpleRadioApi.registerRouterSided(tx, false, frequency);
             transmitters.put(record.tower().id(), tx);
         } else if (tx.frequency != frequency) {
-            tx.frequency(frequency); frequency.registerTransmitter(tx);
+            RadioRouters.retune(tx, frequency, false);
         }
         tx.update(record);
         tx.position = WorldlyPosition.of(record.tower().antennaBase().getCenter().toVector3f(), level);

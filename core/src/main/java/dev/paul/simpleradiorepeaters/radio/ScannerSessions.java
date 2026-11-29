@@ -51,6 +51,9 @@ public final class ScannerSessions {
         ChannelKey channel = ChannelKey.from(tag);
         if (channel == null) channel = zero(player.level());
         if (session == null) { session = new Session(player, id, channel); sessions.put(id, session); }
+        else if (session.closed || !session.receiver.valid || !session.speaker.valid) {
+            session.close(); session = new Session(player, id, channel); sessions.put(id, session);
+        }
         else if (!channel.equals(session.channel)) session.tune(channel);
         return session;
     }
@@ -153,6 +156,7 @@ public final class ScannerSessions {
         final Set<Long> sounds = new HashSet<>();
         List<SignalPaths.Reception> lastDetection = List.of();
         long lastDetectionTick = Long.MIN_VALUE;
+        boolean closed;
         Session(Player player, UUID id, ChannelKey channel) {
             this.player = player; this.id = id; this.channel = channel;
             Frequency frequency = SimpleRadioApi.getInstance(player.level().isClientSide).frequencies().getOrCreate(channel.frequency(), channel.mode());
@@ -162,8 +166,11 @@ public final class ScannerSessions {
             speaker.range = 4; speaker.category = CommonRadioPlugin.TRANSCEIVERS_CATEGORY;
         }
         void tune(ChannelKey value) {
-            receiver.frequency(SimpleRadioApi.getInstance(player.level().isClientSide).frequencies().getOrCreate(value.frequency(), value.mode()));
-            receiver.frequency.registerReceiver(receiver);
+            RadioRouters.retune(receiver, SimpleRadioApi.getInstance(player.level().isClientSide).frequencies().getOrCreate(value.frequency(), value.mode()), player.level().isClientSide);
+            if (!player.level().isClientSide) {
+                var pending = PENDING.get(player.level().getServer());
+                if (pending != null) pending.values().forEach(deliveries -> deliveries.remove(this));
+            }
             channel = value; selected.clear();
         }
         double angle(SignalPaths.Reception reception) {
@@ -185,7 +192,7 @@ public final class ScannerSessions {
             return best;
         }
         void deliver(List<SignalPaths.Reception> options) {
-            if (!held(player, id) || options.isEmpty()) return;
+            if (closed || !held(player, id) || options.isEmpty()) return;
             RadioSource original = options.get(0).source();
             UUID stream = ((RelaySourceState) original).repeaters$getStreamOwner();
             if (stream == null) stream = original.getRealOwner();
@@ -244,9 +251,11 @@ public final class ScannerSessions {
             sounds.clear();
         }
         void close() {
+            if (closed) return;
+            closed = true;
             stopSounds(); receiver.active = false; speaker.active = false;
-            SimpleRadioApi.removeRouterSided(receiver, player.level().isClientSide);
-            SimpleRadioApi.removeRouterSided(speaker, player.level().isClientSide);
+            RadioRouters.unregister(receiver, player.level().isClientSide);
+            RadioRouters.unregister(speaker, player.level().isClientSide);
         }
     }
 }
