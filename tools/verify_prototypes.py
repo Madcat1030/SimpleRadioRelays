@@ -11,10 +11,11 @@ properties = dict(line.split('=', 1) for line in (root / 'gradle.properties').re
 version = properties['mod_version'].strip()
 api_key = 'simpleradio_repeaters:foci_api'
 reports = []
-for module in ('core', 'foci', 'directional'):
+for module in ('core', 'foci', 'directional', 'stations'):
     folder = root / module / 'build/libs'
-    originals = [path for path in folder.glob('*.jar')
-                 if not path.name.endswith(('-prototype.jar', '-sources.jar', '-dev.jar'))]
+    artifact_version = properties[{'core': 'mod_version', 'stations': 'stations_version',
+                                   'foci': 'foci_version', 'directional': 'directional_version'}[module]].strip()
+    originals = list(folder.glob(f'*-{artifact_version}.jar'))
     assert len(originals) == 1, originals
     original = originals[0]
     copy = original.with_name(original.stem + '-prototype.jar')
@@ -38,6 +39,18 @@ for module in ('core', 'foci', 'directional'):
             assert metadata['custom'][api_key] == int(properties['foci_api_version'])
             assert not any('simpleradiofoci' in name or 'simpleradiodirectional' in name for name in names)
             assert not any('nether_focus' in name or 'end_focus' in name for name in names)
+            assert not any('simpleradiostations/' in name for name in names)
+            assert not any('/radio_station' in name or '/station_player' in name or '/scanner' in name for name in names)
+            assert 'simpleradio_stations' not in metadata['depends']
+        elif module == 'stations':
+            assert metadata['version'] == properties['stations_version'].strip()
+            assert metadata['id'] == 'simpleradio_stations'
+            assert metadata['depends']['simpleradio_repeaters'] == '>=1.0.0-alpha.2'
+            assert not any(name.startswith('dev/paul/simpleradiorepeaters/') for name in names)
+            for content in ('radio_station', 'station_player', 'scanner'):
+                assert f'assets/simpleradio_repeaters/models/item/{content}.json' in names
+            assert 'dev/paul/simpleradiostations/SimpleRadioStations.class' in names
+            assert 'assets/simpleradio_repeaters/sounds/scanner_static.ogg' in names
         elif module == 'foci':
             assert metadata['version'] == properties['foci_version'].strip()
             assert metadata['depends']['simpleradio_repeaters'] == '>=0.7.3'

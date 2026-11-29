@@ -1,0 +1,17 @@
+{
+  "parent": "simpleradio_repeaters:item/scanner_off",
+  "overrides": [
+    {
+      "predicate": {
+        "simpleradio_repeaters:signal": 1
+      },
+      "model": "simpleradio_repeaters:item/scanner_orange"
+    },
+    {
+      "predicate": {
+        "simpleradio_repeaters:signal": 2
+      },
+      "model": "simpleradio_repeaters:item/scanner_green"
+    }
+  ]
+}

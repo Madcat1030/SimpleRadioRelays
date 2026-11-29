@@ -245,7 +245,13 @@ public class RepeaterGameTests implements FabricGameTest {
         level.setBlock(nearPos, SimpleRadioBlocks.INSULATOR.defaultBlockState().setValue(InsulatorBlock.FACING, Direction.EAST), 3);
         level.setBlock(farPos, SimpleRadioBlocks.INSULATOR.defaultBlockState().setValue(InsulatorBlock.FACING, Direction.WEST), 3);
         RelayBlockEntity bank = configuredRelay(level, core, 90);
-        helper.runAfterDelay(10, () -> {
+        // Forced chunks can become entity-ticking asynchronously, especially on 1.21.1.
+        helper.startSequence().thenWaitUntil(() -> {
+            InsulatorBlockEntity near = (InsulatorBlockEntity) level.getBlockEntity(nearPos);
+            InsulatorBlockEntity far = (InsulatorBlockEntity) level.getBlockEntity(farPos);
+            if (near == null || far == null || near.getRouter() == null || far.getRouter() == null)
+                throw new GameTestAssertException("Native insulator routers must initialize");
+        }).thenExecute(() -> {
             InsulatorBlockEntity near = (InsulatorBlockEntity) level.getBlockEntity(nearPos);
             InsulatorBlockEntity far = (InsulatorBlockEntity) level.getBlockEntity(farPos);
             check(near.getRouter() != null && far.getRouter() != null, "Native insulator routers must initialize");

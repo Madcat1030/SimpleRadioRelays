@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "facing=north,mode=0,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_0_0",
+      "y": 0
+    },
+    "facing=north,mode=0,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_0_1",
+      "y": 0
+    },
+    "facing=north,mode=1,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_1_0",
+      "y": 0
+    },
+    "facing=north,mode=1,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_1_1",
+      "y": 0
+    },
+    "facing=north,mode=2,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_2_0",
+      "y": 0
+    },
+    "facing=north,mode=2,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_2_1",
+      "y": 0
+    },
+    "facing=east,mode=0,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_0_0",
+      "y": 90
+    },
+    "facing=east,mode=0,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_0_1",
+      "y": 90
+    },
+    "facing=east,mode=1,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_1_0",
+      "y": 90
+    },
+    "facing=east,mode=1,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_1_1",
+      "y": 90
+    },
+    "facing=east,mode=2,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_2_0",
+      "y": 90
+    },
+    "facing=east,mode=2,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_2_1",
+      "y": 90
+    },
+    "facing=south,mode=0,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_0_0",
+      "y": 180
+    },
+    "facing=south,mode=0,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_0_1",
+      "y": 180
+    },
+    "facing=south,mode=1,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_1_0",
+      "y": 180
+    },
+    "facing=south,mode=1,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_1_1",
+      "y": 180
+    },
+    "facing=south,mode=2,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_2_0",
+      "y": 180
+    },
+    "facing=south,mode=2,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_2_1",
+      "y": 180
+    },
+    "facing=west,mode=0,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_0_0",
+      "y": 270
+    },
+    "facing=west,mode=0,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_0_1",
+      "y": 270
+    },
+    "facing=west,mode=1,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_1_0",
+      "y": 270
+    },
+    "facing=west,mode=1,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_1_1",
+      "y": 270
+    },
+    "facing=west,mode=2,active=false": {
+      "model": "simpleradio_repeaters:block/radio_station_2_0",
+      "y": 270
+    },
+    "facing=west,mode=2,active=true": {
+      "model": "simpleradio_repeaters:block/radio_station_2_1",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "scanner_static": {
+    "sounds": [
+      {
+        "name": "simpleradio_repeaters:scanner_static",
+        "stream": true
+      }
+    ]
+  }
+}

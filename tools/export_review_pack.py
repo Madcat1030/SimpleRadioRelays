@@ -7,7 +7,7 @@ import re
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = {"core": "Repeaters", "foci": "Dimensional Foci", "directional": "Directional Antenna"}
+MODULES = {"core": "Repeaters", "foci": "Dimensional Foci", "directional": "Directional Antenna", "stations": "Stations"}
 BLOCKS = {
     "simpleradio_repeaters:relay": ("block", "core", "Attach beside a Simple Radio antenna core. Catalyst socket, optional upgrade socket and top module connector."),
     "simpleradio_repeaters:channel_bank": ("block", "core", "Six front card slots; mounts directly above a Relay and repeats each tuned channel separately."),
