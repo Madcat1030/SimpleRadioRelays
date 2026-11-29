@@ -1,5 +1,5 @@
 plugins { id 'base'; id 'fabric-loom' version '1.17.21' apply false }
 allprojects { version = rootProject.mod_version; group = rootProject.maven_group }
 
-tasks.named('build') { dependsOn ':core:build', ':foci:build', ':directional:build' }
-tasks.register('prototypeJar') { dependsOn ':core:prototypeJar', ':foci:prototypeJar', ':directional:prototypeJar' }
+tasks.named('build') { dependsOn ':core:build', ':foci:build', ':directional:build', ':stations:build' }
+tasks.register('prototypeJar') { dependsOn ':core:prototypeJar', ':foci:prototypeJar', ':directional:prototypeJar', ':stations:prototypeJar' }

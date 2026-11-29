@@ -4,8 +4,6 @@
     "simpleradio_repeaters:relay",
     "simpleradio_repeaters:channel_bank",
     "simpleradio_repeaters:transponder",
-    "simpleradio_repeaters:relay_monitor",
-    "simpleradio_repeaters:radio_station",
-    "simpleradio_repeaters:station_player"
+    "simpleradio_repeaters:relay_monitor"
   ]
 }

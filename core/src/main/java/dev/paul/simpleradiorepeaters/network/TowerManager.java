@@ -287,7 +287,7 @@ public final class TowerManager {
         if (manager == null) return false;
         Set<Long> endpoints = wireEndpoints(level, wire);
         for (TowerRecord record : java.util.stream.Stream.concat(manager.data.towers.values().stream(),
-                dev.paul.simpleradiorepeaters.radio.StationManager.towers(level.getServer()).stream()).toList()) {
+                dev.paul.simpleradiorepeaters.radio.BroadcastIntegrations.towers(level.getServer()).stream()).toList()) {
             if (record.verified() && record.antennaScore() > 0
                     && record.dimension().equals(level.dimension().location().toString())
                     && !Collections.disjoint(record.footprint(), endpoints)

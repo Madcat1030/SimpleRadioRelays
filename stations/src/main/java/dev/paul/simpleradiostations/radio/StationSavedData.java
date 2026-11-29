@@ -1,0 +1,23 @@
+package dev.paul.simpleradiostations.radio;
+
+import dev.paul.simpleradiostations.SimpleRadioStations;
+
+import net.minecraft.nbt.*;
+import net.minecraft.world.level.saveddata.SavedData;
+import java.util.*;
+
+public final class StationSavedData extends SavedData {
+    public static final String NAME = "simpleradio_repeaters_stations_v1";
+    public final Map<UUID, StationRecord> stations = new HashMap<>();
+    public static StationSavedData load(CompoundTag tag) {
+        StationSavedData data = new StationSavedData(); ListTag list = tag.getList("Stations", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) try {
+            StationRecord record = StationRecord.load(list.getCompound(i)); data.stations.put(record.tower().id(), record);
+        } catch (RuntimeException e) { SimpleRadioStations.LOGGER.warn("Skipping damaged radio station record", e); }
+        return data;
+    }
+    @Override public CompoundTag save(CompoundTag tag) {
+        ListTag list = new ListTag(); stations.values().stream().sorted(Comparator.comparing(s -> s.tower().id()))
+                .forEach(s -> list.add(s.save())); tag.put("Stations", list); return tag;
+    }
+}

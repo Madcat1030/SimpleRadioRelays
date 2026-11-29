@@ -137,7 +137,7 @@ public final class SignalPaths {
 
     private static boolean hasSpeaker(RadioRouter router, Set<UUID> visited) {
         if (!router.active || !router.valid) return false;
-        if (router instanceof ScannerReceiver || router instanceof RadioSpeaker) return true;
+        if (router instanceof RadioReceiver receiver && BroadcastIntegrations.ownsReceiver(receiver) || router instanceof RadioSpeaker) return true;
         if (!visited.add(router.reference)) return false;
         for (var child : List.copyOf(router.routers))
             if (child instanceof RadioRouter next && hasSpeaker(next, visited)) return true;

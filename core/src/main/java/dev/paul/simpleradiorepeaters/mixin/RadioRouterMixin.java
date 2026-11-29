@@ -14,7 +14,7 @@ public abstract class RadioRouterMixin {
             at = @At("HEAD"), cancellable = true)
     private void repeaters$route(Source source, Predicate<RadioRouter> criteria, CallbackInfo ci) {
         if ((Object) this instanceof RadioTransmitter transmitter && source instanceof RadioSource radioSource) {
-            dev.paul.simpleradiorepeaters.radio.ScannerSessions.transmission(transmitter, radioSource);
+            dev.paul.simpleradiorepeaters.radio.BroadcastIntegrations.transmitting(transmitter, radioSource);
             if (RelayRouter.tryRoute(transmitter, radioSource, criteria)) ci.cancel();
         }
     }

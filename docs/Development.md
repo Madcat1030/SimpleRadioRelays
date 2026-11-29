@@ -1,6 +1,6 @@
 # Development
 
-Use JDK 21 for Gradle; all three mods target Java 17 and Fabric Minecraft 1.20.1. The wrapper pins Gradle 9.5.0 and Loom 1.17.21. Simple Radio is pinned to `1.20.1-4.5.7.9`.
+Use JDK 21 for Gradle; all four mods target Java 17 and Fabric Minecraft 1.20.1. The wrapper pins Gradle 9.5.0 and Loom 1.17.21. Simple Radio is pinned to `1.20.1-4.5.7.9`.
 
 ```sh
 ./gradlew build prototypeJar
@@ -8,9 +8,11 @@ python3 tools/verify_prototypes.py
 ./gradlew :core:runGameTest
 ./gradlew :directional:runGameTest
 ./gradlew :directional:runGameTest -PwithFoci
+./gradlew :stations:runGameTest
+./gradlew :stations:runGameTest -PwithFoci -PwithDirectional
 ```
 
-`build` runs JUnit tests. Run the three server commands separately to cover core alone, Directional alone, and all addons together. `-PwithRepeaters` also supports testing Directional with core and without Foci. Server tests select this workspace's fixtures; they do not run Simple Radio's independent test suite. Reports are written to the running module's `run/gametest/reports/` directory. These tests do not establish live microphone playback quality.
+`build` runs JUnit tests. Run server commands separately to cover core alone, Directional alone, core/Foci/Directional without Stations, core with Stations, and all four addons together. `-PwithRepeaters` also supports testing Directional with core and without Foci. Server tests select this workspace's fixtures; they do not run Simple Radio's independent test suite. Reports are written to the running module's `run/gametest/reports/` directory. These tests do not establish live microphone playback quality.
 
 Production code belongs in `src/main`, unit tests in `src/test`, and Minecraft fixtures in `src/gametest`. Each GameTest source set is a development-only Fabric mod. Foci's tests can use core's parity-test helpers; neither is packaged in a release. The ordinary JAR and `-prototype.jar` are byte-identical. Packaging performs no custom shrinking or obfuscation; Fabric's normal Minecraft symbol remapping remains necessary.
 
@@ -79,3 +81,9 @@ The boolean `antennaDependentBasePower` is independent of terrain mode and parti
 A bad terrain curve is decoded independently of other settings. Startup uses the default curve; reload retains the previous valid curve. Other valid settings apply, a warning is reported, and the input file is preserved for correction. Malformed JSON still rejects the load. Quiet card extraction now uses the same change notification as normal removal, including saved routing and display cache updates; sided automation remains disabled.
 
 Run `python3 tools/export_review_pack.py /absolute/output/path` to export all English resources, ordered handbook content, screen/command templates, recipes, current model assets and retained native reference captures for editorial review. The exporter does not change gameplay resources.
+
+## Stations boundary (1.0.0-alpha.2)
+
+`stations` is a separate Fabric mod depending on Repeaters >=1.0.0-alpha.2. Core discovers `BroadcastIntegration` implementations through `simpleradio_repeaters:broadcast`. This narrow API supplies external origin towers, transmission observations, managed receiver ownership, block-change notifications and ordered saved-state restoration. With no extension, the list is empty and core contains no Stations class references. `SignalPaths` and `RadioRouters` remain generic core RF/lifecycle utilities; station/scanner state and their audio identity mixins belong to Stations.
+
+The core invokes broadcast restoration before `TowerManager.start`, so historical station footprints exist when native wire dependencies are checked. Addon ticks do not force-load chunks. Preserve legacy registry/resource IDs, SavedData filename and native wire router simple class names for alpha.1 world compatibility. `tools/verify_prototypes.py` checks production JAR ownership as well as byte-identical prototype copies. GameTest content-ownership checks run both with and without the addon.
