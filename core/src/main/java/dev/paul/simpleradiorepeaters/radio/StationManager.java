@@ -115,10 +115,7 @@ public final class StationManager {
                 // Presence remains visible while there are zero receivers. No audio route is run here.
                 ActiveBroadcasts.remember(tx, programme, 15);
                 UUID id = record.tower().id();
-                if (now - audienceChecked.getOrDefault(id, Long.MIN_VALUE / 2) >= 20) {
-                    audiences.put(id, SignalPaths.hasOutput(tx, programme)); audienceChecked.put(id, now);
-                }
-                if (audiences.getOrDefault(id, false)) tx.route(programme);
+                if (hasAudience(tx, programme, now)) tx.route(programme);
             } else ActiveBroadcasts.removeProgramme(server, record.tower().id());
             localPlayback(record, tx, now);
         }
@@ -129,6 +126,20 @@ public final class StationManager {
             stop.seed = delivery.getKey(); entry.getKey().speak(stop); return true;
         });
         deliveries.entrySet().removeIf(entry -> entry.getValue().isEmpty());
+    }
+    private boolean hasAudience(StationTransmitter transmitter, RadioSource source, long now) {
+        UUID id = transmitter.reference;
+        if (now - audienceChecked.getOrDefault(id, Long.MIN_VALUE / 2) >= 20) {
+            audiences.put(id, SignalPaths.hasOutput(transmitter, source)); audienceChecked.put(id, now);
+        }
+        return audiences.getOrDefault(id, false);
+    }
+    public static boolean microphoneAudience(StationTransmitter transmitter, RadioSource source) {
+        if (!(transmitter.getLocation().level instanceof ServerLevel level)) return false;
+        StationManager manager = get(level.getServer());
+        if (manager == null) return false;
+        ActiveBroadcasts.remember(transmitter, source, 10);
+        return manager.hasAudience(transmitter, source, level.getServer().overworld().getGameTime());
     }
     private RadioSource programme(StationRecord record, WorldlyPosition origin, long now) {
         RadioSource source = new RadioSource(record.programme(), origin, record.sound(), 1);

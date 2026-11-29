@@ -36,6 +36,6 @@ public final class StationTransmitter extends RadioTransmitter {
         RadioSource mic = source.copy();
         mic.frequencingType = -1; mic.transmissionPower = mic.transmissionCap = getPower(frequency.getModulation());
         mic.origin = getLocation();
-        super.take(mic);
+        if (StationManager.microphoneAudience(this, mic)) super.take(mic);
     }
 }

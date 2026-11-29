@@ -168,7 +168,14 @@ public class StationScannerGameTests implements FabricGameTest {
             check(wire != null && microphone.listener != null, "The fixture must connect a real native microphone socket");
             var tx = StationManager.get(world.getServer()).transmitter(StationManager.get(world.getServer()).record(station.id));
             var output = new CaptureReceiver(tx.frequency, WorldlyPosition.of(pos.offset(5, 0, 0), world));
+            var terminal = new CaptureSpeaker(helper.makeMockPlayer());
             try {
+                RadioSource idle = new RadioSource(UUID.randomUUID(), microphone.listener.getLocation(), new byte[]{1}, 1);
+                idle.delegate(microphone.id); idle.wireMedium = wire; tx.take(idle);
+                check(output.count == 0, "A station must not route voice audio when a receiving chain has no output device");
+                check(ActiveBroadcasts.get(world.getServer()).stream().anyMatch(emission -> emission.transmitter().reference.equals(station.id)),
+                        "An audience-free microphone station must remain discoverable");
+                output.routers.add(terminal); StationManager.listenersChanged(world.getServer());
                 for (int mode : new int[]{0, 1, 2}) {
                     world.setBlock(pos, station.getBlockState().setValue(RadioStationBlock.MODE, mode), 3); station.changed();
                     RadioSource input = new RadioSource(UUID.randomUUID(), microphone.listener.getLocation(), new byte[]{1}, 1);
@@ -181,7 +188,7 @@ public class StationScannerGameTests implements FabricGameTest {
                 check(output.count == before, "A station must not capture unrelated unwired voice input");
                 helper.succeed();
             } finally {
-                RadioRouters.unregister(output, false); wire.discard();
+                RadioRouters.unregister(output, false); RadioRouters.unregister(terminal, false); wire.discard();
                 world.destroyBlock(micPos, false); world.destroyBlock(pos, false);
             }
         });
