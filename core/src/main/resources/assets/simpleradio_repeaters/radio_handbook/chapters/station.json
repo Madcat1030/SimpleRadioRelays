@@ -1,0 +1,15 @@
+{
+  "order": 46,
+  "title": "handbook.simpleradio_repeaters.station.title",
+  "entries": [
+    {
+      "recipe": "simpleradio_repeaters:radio_station"
+    },
+    {
+      "recipe": "simpleradio_repeaters:station_player"
+    },
+    {
+      "text": "handbook.simpleradio_repeaters.station.text"
+    }
+  ]
+}

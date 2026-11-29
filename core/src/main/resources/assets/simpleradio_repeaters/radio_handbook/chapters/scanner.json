@@ -1,0 +1,12 @@
+{
+  "order": 47,
+  "title": "handbook.simpleradio_repeaters.scanner.title",
+  "entries": [
+    {
+      "recipe": "simpleradio_repeaters:scanner"
+    },
+    {
+      "text": "handbook.simpleradio_repeaters.scanner.text"
+    }
+  ]
+}
